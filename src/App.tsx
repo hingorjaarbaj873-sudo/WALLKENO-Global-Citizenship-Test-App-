@@ -9,8 +9,11 @@ import {
   QuestionRow,
   QuizSessionConfig,
   ReminderSlot,
+  SupportTicket,
+  UILanguageCode,
 } from './types';
 import { COUNTRY_META, REMINDER_SLOTS } from './data/questions';
+import { getUIStrings, UI_LANGUAGE_MAP } from './data/uiTranslations';
 import {
   buildDaily10Questions,
   computeStreakUpdate,
@@ -41,9 +44,7 @@ import { ProfileView } from './components/ProfileView';
 import { QuizEngine } from './components/QuizEngine';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { RateModal } from './components/RateModal';
-
-const REMINDER_BODY =
-  "🔥 Keep your WALLKENO streak alive! Complete today's 10 citizenship questions";
+import { LanguagePickerModal } from './components/LanguagePickerModal';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -51,6 +52,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [activeQuiz, setActiveQuiz] = useState<QuizSessionConfig | null>(null);
   const [showCountryModal, setShowCountryModal] = useState(false);
+  const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -59,11 +61,19 @@ export default function App() {
   );
 
   const isOnline = useOnlineStatus();
+  const t = useMemo(() => getUIStrings(state.uiLanguage), [state.uiLanguage]);
 
   // Persist every state change to localStorage
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // Sync document direction (RTL for Arabic, Urdu, Persian) and lang attribute
+  useEffect(() => {
+    const meta = UI_LANGUAGE_MAP[state.uiLanguage];
+    document.documentElement.dir = meta.dir;
+    document.documentElement.lang = state.uiLanguage;
+  }, [state.uiLanguage]);
 
   const showToastMessage = useCallback((msg: string) => {
     setToast(msg);
@@ -90,7 +100,8 @@ export default function App() {
         (now.getHours() === slot.hour && now.getMinutes() >= slot.minute);
 
       if (reachedSlot) {
-        void sendBrowserNotification('WALLKENO Daily Reminder', REMINDER_BODY);
+        const body = t.streakAlertBody;
+        void sendBrowserNotification('WALLKENO Daily Reminder', body);
         setState((prev) => ({
           ...prev,
           notificationPrefs: { ...prev.notificationPrefs, lastSentDate: today },
@@ -98,7 +109,7 @@ export default function App() {
             {
               id: `rem-${Date.now()}`,
               title: `${slot.label} Study Reminder`,
-              body: REMINDER_BODY,
+              body,
               createdAt: new Date().toISOString(),
               read: false,
               type: 'reminder',
@@ -117,6 +128,7 @@ export default function App() {
     state.notificationPrefs.reminderSlot,
     state.notificationPrefs.lastSentDate,
     state.activeDates,
+    t.streakAlertBody,
   ]);
 
   const allQuestions = useMemo(
@@ -152,6 +164,34 @@ export default function App() {
 
   const handleChangeLang = (lang: ExplanationLang) => {
     setState((prev) => ({ ...prev, preferredLang: lang }));
+  };
+
+  const handleSelectUILanguage = (code: UILanguageCode) => {
+    const meta = UI_LANGUAGE_MAP[code];
+    setState((prev) => ({
+      ...prev,
+      uiLanguage: code,
+      preferredLang: meta.explanationSync ?? prev.preferredLang,
+    }));
+    setShowLanguageModal(false);
+    showToastMessage(`${meta.nativeName} (${meta.englishName})`);
+  };
+
+  const handleSubmitSupportTicket = (
+    payload: Omit<SupportTicket, 'id' | 'createdAt'>
+  ): string => {
+    const id = `WK-${1000 + state.supportTickets.length + 1}`;
+    const entry: SupportTicket = {
+      ...payload,
+      id,
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      supportTickets: [entry, ...prev.supportTickets].slice(0, 20),
+    }));
+    showToastMessage(`Support ticket ${id} submitted.`);
+    return id;
   };
 
   const handleAnswerRecorded = useCallback((question: QuestionRow, isCorrect: boolean) => {
@@ -343,7 +383,8 @@ export default function App() {
       setPermissionStatus(perm);
     }
 
-    const pushed = await sendBrowserNotification('WALLKENO Study Reminder', REMINDER_BODY);
+    const body = t.streakAlertBody;
+    const pushed = await sendBrowserNotification('WALLKENO Study Reminder', body);
 
     setState((prev) => ({
       ...prev,
@@ -351,7 +392,7 @@ export default function App() {
         {
           id: `test-${Date.now()}`,
           title: 'Test Streak Alert',
-          body: REMINDER_BODY,
+          body,
           createdAt: new Date().toISOString(),
           read: false,
           type: 'streak' as const,
@@ -418,8 +459,10 @@ export default function App() {
     <div className="min-h-screen bg-[#0B1020] text-[#F1F5F9] flex flex-col">
       <Header
         activeCountry={state.activeCountry}
+        uiLanguage={state.uiLanguage}
         unreadCount={unreadCount}
         onOpenCountryPicker={() => setShowCountryModal(true)}
+        onOpenLanguagePicker={() => setShowLanguageModal(true)}
         onOpenNotifications={() => setShowNotifications(true)}
         onLogoClick={() => {
           setActiveQuiz(null);
@@ -448,6 +491,7 @@ export default function App() {
                 wrongCount={countryWrongEntries.length}
                 streakCount={state.streakCount}
                 activeDates={state.activeDates}
+                t={t}
                 onStartDaily10={startDaily10}
                 onReviewWrong={startWrongReview}
                 onStartMock={startMockTest}
@@ -462,6 +506,7 @@ export default function App() {
                 countryQuestions={countryQuestions}
                 progress={state.progressByCountry[state.activeCountry]}
                 preferredLang={state.preferredLang}
+                t={t}
                 onChangeLang={handleChangeLang}
                 onStartCategoryQuiz={startCategoryQuiz}
               />
@@ -473,6 +518,7 @@ export default function App() {
                 countryQuestions={countryQuestions}
                 wrongEntries={state.wrongAnswers}
                 mockHistory={state.mockHistory}
+                t={t}
                 onStartMock={startMockTest}
                 onStartDaily10={startDaily10}
                 onReviewWrong={startWrongReview}
@@ -495,6 +541,7 @@ export default function App() {
                 countryQuestions={countryQuestions}
                 preferredLang={state.preferredLang}
                 interviewHistory={state.interviewHistory}
+                t={t}
                 onSaveSession={handleSaveInterviewSession}
               />
             )}
@@ -503,11 +550,15 @@ export default function App() {
               <ProfileView
                 activeCountry={state.activeCountry}
                 preferredLang={state.preferredLang}
+                uiLanguage={state.uiLanguage}
+                t={t}
                 notificationPrefs={state.notificationPrefs}
                 permissionStatus={permissionStatus}
                 customQuestionsCount={state.customQuestions.length}
                 rating={state.rating}
+                supportTickets={state.supportTickets}
                 onOpenCountryPicker={() => setShowCountryModal(true)}
+                onOpenLanguagePicker={() => setShowLanguageModal(true)}
                 onChangeLang={handleChangeLang}
                 onToggleNotifications={handleToggleNotifications}
                 onChangeReminderSlot={(slot: ReminderSlot) => {
@@ -528,6 +579,7 @@ export default function App() {
                 onClearCustomQuestions={() =>
                   setState((prev) => ({ ...prev, customQuestions: [] }))
                 }
+                onSubmitSupportTicket={handleSubmitSupportTicket}
                 onReplayOnboarding={() =>
                   setState((prev) => ({ ...prev, onboardingComplete: false }))
                 }
@@ -537,6 +589,7 @@ export default function App() {
                   fresh.onboardingComplete = true;
                   fresh.countrySelectedOnce = true;
                   fresh.activeCountry = state.activeCountry;
+                  fresh.uiLanguage = state.uiLanguage;
                   setState(fresh);
                   setActiveQuiz(null);
                   showToastMessage('All local study progress has been reset.');
@@ -549,10 +602,20 @@ export default function App() {
 
       <BottomNav
         activeTab={activeTab}
+        t={t}
         onChange={(tab) => {
           setActiveQuiz(null);
           setActiveTab(tab);
         }}
+      />
+
+      {/* Global 22-Language Switcher Modal */}
+      <LanguagePickerModal
+        open={showLanguageModal}
+        selected={state.uiLanguage}
+        t={t}
+        onSelect={handleSelectUILanguage}
+        onClose={() => setShowLanguageModal(false)}
       />
 
       {/* Country Switcher Modal */}

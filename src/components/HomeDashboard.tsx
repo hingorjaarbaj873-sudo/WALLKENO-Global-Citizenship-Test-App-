@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CountryCode, CountryProgress, NavTab, QuestionRow } from '../types';
 import { COUNTRY_META, OFFLINE_BANK_COUNTS } from '../data/questions';
+import { UIStrings } from '../data/uiTranslations';
 import { computeReadinessScore } from '../utils/storage';
 import { ReadinessRing } from './ReadinessRing';
 import { StreakCalendar } from './StreakCalendar';
@@ -22,6 +23,7 @@ interface HomeDashboardProps {
   wrongCount: number;
   streakCount: number;
   activeDates: string[];
+  t: UIStrings;
   onStartDaily10: () => void;
   onReviewWrong: () => void;
   onStartMock: () => void;
@@ -36,6 +38,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   wrongCount,
   streakCount,
   activeDates,
+  t,
   onStartDaily10,
   onReviewWrong,
   onStartMock,
@@ -61,7 +64,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
               {country.flag} {country.name} · {country.examTitle}
             </button>
             <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-white [text-wrap:balance]">
-              Citizenship Readiness Score
+              {t.readinessTitle}
             </h1>
             <p className="mt-2 text-sm text-slate-300 leading-relaxed max-w-lg mx-auto md:mx-0">
               Calculated from your answer accuracy ({accuracy}%), topic coverage (
@@ -76,7 +79,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-[0_10px_26px_-10px_rgba(59,130,246,0.75)] transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap"
               >
                 <Zap className="w-4 h-4" />
-                Start Daily 10
+                {t.startDaily10}
               </button>
               <button
                 type="button"
@@ -84,12 +87,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="min-h-[46px] px-5 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-[#3B82F6]/30 text-sm font-medium text-white flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Target className="w-4 h-4 text-[#60A5FA]" />
-                Take Mock Test
+                {t.takeMockTest}
               </button>
             </div>
           </div>
 
-          <ReadinessRing score={readiness} size={174} strokeWidth={13} />
+          <ReadinessRing score={readiness} size={174} strokeWidth={13} t={t} />
         </div>
       </section>
 
@@ -99,7 +102,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="flex items-center gap-1.5 text-emerald-400">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span className="text-[11px] sm:text-xs font-medium text-slate-300 truncate">
-              Correct Answers
+              {t.correctAnswers}
             </span>
           </div>
           <p className="mt-2.5 font-mono text-2xl sm:text-3xl font-semibold text-white tabular-nums">
@@ -111,7 +114,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="flex items-center gap-1.5 text-[#60A5FA]">
             <Award className="w-4 h-4 shrink-0" />
             <span className="text-[11px] sm:text-xs font-medium text-slate-300 truncate">
-              Mock Tests
+              {t.mockTests}
             </span>
           </div>
           <p className="mt-2.5 font-mono text-2xl sm:text-3xl font-semibold text-white tabular-nums">
@@ -123,7 +126,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <div className="flex items-center gap-1.5 text-amber-400">
             <Flame className="w-4 h-4 shrink-0" />
             <span className="text-[11px] sm:text-xs font-medium text-slate-300 truncate">
-              Daily Streak
+              {t.dailyStreak}
             </span>
           </div>
           <p className="mt-2.5 font-mono text-2xl sm:text-3xl font-semibold text-white tabular-nums">
@@ -146,9 +149,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             <ArrowRight className="w-5 h-5 text-slate-500 group-hover:text-[#60A5FA] group-hover:translate-x-0.5 transition-all" />
           </div>
           <div className="mt-5">
-            <h2 className="text-lg font-bold text-white">Daily 10 Targeted Challenge</h2>
+            <h2 className="text-lg font-bold text-white">{t.daily10Title}</h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-300 leading-relaxed">
-              10 priority questions tailored from missed and unanswered items in your question bank.
+              {t.daily10Desc}
             </p>
           </div>
         </button>
@@ -167,11 +170,11 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </span>
           </div>
           <div className="mt-5">
-            <h2 className="text-lg font-bold text-white">Wrong Answers Log</h2>
+            <h2 className="text-lg font-bold text-white">{t.wrongLogTitle}</h2>
             <p className="mt-1 text-xs sm:text-sm text-red-100/80 leading-relaxed">
               {wrongCount > 0
                 ? `${wrongCount} missed ${wrongCount === 1 ? 'question' : 'questions'} saved for instant revision.`
-                : 'No missed questions logged yet. Keep up the sharp accuracy.'}
+                : t.wrongLogEmpty}
             </p>
           </div>
         </button>
@@ -180,14 +183,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* Bottom Split: Streak Calendar + Quick Study Paths */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-7">
-          <StreakCalendar activeDates={activeDates} streakCount={streakCount} />
+          <StreakCalendar activeDates={activeDates} streakCount={streakCount} t={t} />
         </div>
 
         <section className="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
           <div>
-            <h2 className="text-base font-bold text-white">Continue Preparing</h2>
+            <h2 className="text-base font-bold text-white">{t.continuePreparing}</h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              6 official-style categories &amp; voice interview drills
+              {country.categories.length} modules · EN / GU / HI / ES / AR
             </p>
 
             <div className="mt-4 space-y-2.5">
@@ -197,7 +200,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.03] hover:bg-[#1E3A8A]/25 border border-white/10 hover:border-[#3B82F6]/35 transition-colors cursor-pointer text-left"
               >
                 <div>
-                  <p className="text-sm font-semibold text-white">Browse Study Categories</p>
+                  <p className="text-sm font-semibold text-white">{t.browseCategories}</p>
                   <p className="text-xs text-slate-400">
                     {country.categories.length} modules with EN / GU / HI / ES / AR
                   </p>
@@ -215,7 +218,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     <Mic className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-white">Voice Mock Interview</p>
+                    <p className="text-sm font-semibold text-white">{t.voiceMockInterview}</p>
                     <p className="text-xs text-slate-400">{country.officerTitle}</p>
                   </div>
                 </div>

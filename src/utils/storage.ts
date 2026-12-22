@@ -36,6 +36,7 @@ export function createInitialState(): AppState {
     onboardingComplete: false,
     countrySelectedOnce: false,
     activeCountry: 'USA',
+    uiLanguage: 'en',
     preferredLang: 'EN',
     progressByCountry: {
       USA: emptyCountryProgress(),
@@ -60,7 +61,7 @@ export function createInitialState(): AppState {
       {
         id: 'welcome-tip',
         title: 'Multilingual Study Support',
-        body: 'Switch explanations between English, Gujarati, Hindi, Spanish, and Arabic inside any quiz.',
+        body: 'Switch the app UI across 22 languages and read explanations in English, Gujarati, Hindi, Spanish, and Arabic.',
         createdAt: nowIso,
         read: false,
         type: 'system',
@@ -72,6 +73,7 @@ export function createInitialState(): AppState {
       lastSentDate: null,
     },
     customQuestions: [],
+    supportTickets: [],
     rating: null,
     hasSeenRatingModal: false,
   };
@@ -86,6 +88,7 @@ export function loadState(): AppState {
     return {
       ...base,
       ...parsed,
+      uiLanguage: parsed.uiLanguage || 'en',
       progressByCountry: {
         USA: { ...base.progressByCountry.USA, ...(parsed.progressByCountry?.USA || {}) },
         UK: { ...base.progressByCountry.UK, ...(parsed.progressByCountry?.UK || {}) },
@@ -101,6 +104,7 @@ export function loadState(): AppState {
       interviewHistory: Array.isArray(parsed.interviewHistory) ? parsed.interviewHistory : [],
       activeDates: Array.isArray(parsed.activeDates) ? parsed.activeDates : [],
       customQuestions: Array.isArray(parsed.customQuestions) ? parsed.customQuestions : [],
+      supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
     };
   } catch {
     return createInitialState();

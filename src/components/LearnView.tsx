@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Lightbulb, Play, Volume2 } from 'lucide-react';
 import { CountryCode, CountryProgress, ExplanationLang, QuestionRow } from '../types';
 import { COUNTRY_META, LANGUAGE_LIST, LANGUAGE_META } from '../data/questions';
+import { translateCategory, UIStrings } from '../data/uiTranslations';
 import { getExplanation } from '../utils/storage';
 import { speakText } from '../utils/notifications';
 
@@ -10,6 +11,7 @@ interface LearnViewProps {
   countryQuestions: QuestionRow[];
   progress: CountryProgress;
   preferredLang: ExplanationLang;
+  t: UIStrings;
   onChangeLang: (lang: ExplanationLang) => void;
   onStartCategoryQuiz: (category: string, questions: QuestionRow[]) => void;
 }
@@ -19,6 +21,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
   countryQuestions,
   progress,
   preferredLang,
+  t,
   onChangeLang,
   onStartCategoryQuiz,
 }) => {
@@ -64,10 +67,10 @@ export const LearnView: React.FC<LearnViewProps> = ({
             {country.flag} {country.examTitle}
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Study Categories
+            {t.studyCategories}
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            Explore official-style modules with multilingual explanations and memory tips.
+            {t.explanationLanguage}: {langInfo.native} ({langInfo.code})
           </p>
         </div>
 
@@ -116,11 +119,17 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   <span className="font-mono text-slate-400 tabular-nums">
                     0{idx + 1} · {cat.questions.length} {cat.questions.length === 1 ? 'item' : 'items'}
                   </span>
-                  <span className={`font-semibold ${statusColor}`}>{cat.status}</span>
+                  <span className={`font-semibold ${statusColor}`}>
+                    {cat.status === 'Completed'
+                      ? t.completed
+                      : cat.status === 'In Progress'
+                      ? t.inProgress
+                      : t.notStarted}
+                  </span>
                 </div>
 
                 <h2 className="mt-2.5 text-base font-bold text-white leading-snug">
-                  {cat.name}
+                  {translateCategory(cat.name, t)}
                 </h2>
 
                 <div className="mt-4">
@@ -149,7 +158,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   className="flex-1 min-h-[42px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-[#60A5FA]" />
-                  {isSelected ? 'Hide Cards' : 'Study Cards'}
+                  {isSelected ? t.hideCards : t.studyCards}
                 </button>
                 <button
                   type="button"
@@ -158,7 +167,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-white flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <Play className="w-3.5 h-3.5" />
-                  Quiz Topic
+                  {t.quizTopic}
                 </button>
               </div>
             </div>
@@ -171,9 +180,11 @@ export const LearnView: React.FC<LearnViewProps> = ({
         <section className="glass-card-strong rounded-3xl p-5 sm:p-6 animate-fade-in">
           <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
             <div>
-              <h2 className="text-lg font-bold text-white">{activeCategoryData.name}</h2>
+              <h2 className="text-lg font-bold text-white">
+                {translateCategory(activeCategoryData.name, t)}
+              </h2>
               <p className="text-xs text-slate-400">
-                Explanation language: {langInfo.native} ({langInfo.label})
+                {t.explanationLanguage}: {langInfo.native} ({langInfo.label})
               </p>
             </div>
             <button

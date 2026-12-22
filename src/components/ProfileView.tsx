@@ -19,6 +19,8 @@ import {
   QuestionRow,
   RatingRecord,
   ReminderSlot,
+  SupportTicket,
+  UILanguageCode,
 } from '../types';
 import {
   COUNTRY_META,
@@ -26,6 +28,7 @@ import {
   OFFLINE_BANK_COUNTS,
   REMINDER_SLOTS,
 } from '../data/questions';
+import { UI_LANGUAGE_MAP, UIStrings } from '../data/uiTranslations';
 import {
   downloadTextFile,
   generateSampleCsv,
@@ -33,21 +36,27 @@ import {
 } from '../utils/sheetParser';
 import { PermissionStatus } from '../utils/notifications';
 import { usePWAInstall } from '../hooks/usePWAInstall';
+import { SupportHub } from './SupportHub';
 
 interface ProfileViewProps {
   activeCountry: CountryCode;
   preferredLang: ExplanationLang;
+  uiLanguage: UILanguageCode;
+  t: UIStrings;
   notificationPrefs: NotificationPrefs;
   permissionStatus: PermissionStatus;
   customQuestionsCount: number;
   rating: RatingRecord | null;
+  supportTickets: SupportTicket[];
   onOpenCountryPicker: () => void;
+  onOpenLanguagePicker: () => void;
   onChangeLang: (lang: ExplanationLang) => void;
   onToggleNotifications: (enabled: boolean) => void;
   onChangeReminderSlot: (slot: ReminderSlot) => void;
   onTestNotification: () => void;
   onImportQuestions: (questions: QuestionRow[]) => void;
   onClearCustomQuestions: () => void;
+  onSubmitSupportTicket: (ticket: Omit<SupportTicket, 'id' | 'createdAt'>) => string;
   onReplayOnboarding: () => void;
   onOpenRateModal: () => void;
   onResetAllProgress: () => void;
@@ -56,22 +65,28 @@ interface ProfileViewProps {
 export const ProfileView: React.FC<ProfileViewProps> = ({
   activeCountry,
   preferredLang,
+  uiLanguage,
+  t,
   notificationPrefs,
   permissionStatus,
   customQuestionsCount,
   rating,
+  supportTickets,
   onOpenCountryPicker,
+  onOpenLanguagePicker,
   onChangeLang,
   onToggleNotifications,
   onChangeReminderSlot,
   onTestNotification,
   onImportQuestions,
   onClearCustomQuestions,
+  onSubmitSupportTicket,
   onReplayOnboarding,
   onOpenRateModal,
   onResetAllProgress,
 }) => {
   const country = COUNTRY_META[activeCountry];
+  const currentUILang = UI_LANGUAGE_MAP[uiLanguage];
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
 
@@ -118,12 +133,36 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div className="space-y-6 animate-fade-in">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Profile &amp; Settings
+          {t.profileTitle}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Manage daily reminders, explanation language, question sheet imports, and app preferences.
+          {t.globalAppLanguageDesc}
         </p>
       </div>
+
+      {/* Global 22-Language App UI Switcher */}
+      <section className="glass-card-strong rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#3B82F6]/35">
+        <div className="flex items-start gap-3">
+          <div className="h-10 w-10 rounded-xl bg-[#1E3A8A]/45 border border-[#3B82F6]/35 flex items-center justify-center text-[#60A5FA] shrink-0">
+            <Globe className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-white">{t.globalAppLanguage}</h2>
+            <p className="text-xs text-slate-400 mt-0.5">{t.globalAppLanguageDesc}</p>
+            <p className="mt-2 text-xs font-semibold text-[#93C5FD]">
+              {currentUILang.nativeName} · {currentUILang.englishName} ({currentUILang.shortLabel})
+              {currentUILang.dir === 'rtl' ? ' · RTL' : ''}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenLanguagePicker}
+          className="min-h-[44px] px-5 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        >
+          {t.selectLanguage}
+        </button>
+      </section>
 
       {/* Study Reminders & Notifications Toggle Panel */}
       <section className="glass-card-strong rounded-3xl p-5 sm:p-6 space-y-5">
@@ -133,7 +172,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <Bell className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-white">Study Reminders &amp; Notifications</h2>
+              <h2 className="text-base font-bold text-white">{t.studyReminders}</h2>
               <p className="text-xs text-slate-400">
                 Free browser &amp; PWA alerts to keep your daily streak alive.
               </p>
@@ -160,11 +199,13 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
         {/* Preferred Time Selector */}
         <div>
-          <p className="text-xs font-medium text-slate-300 mb-2">Preferred Daily Reminder Time</p>
+          <p className="text-xs font-medium text-slate-300 mb-2">{t.preferredTime}</p>
           <div className="grid grid-cols-3 gap-2">
             {(Object.keys(REMINDER_SLOTS) as ReminderSlot[]).map((key) => {
               const slot = REMINDER_SLOTS[key];
               const active = notificationPrefs.reminderSlot === key;
+              const slotLabel =
+                key === 'morning' ? t.morning : key === 'afternoon' ? t.afternoon : t.evening;
               return (
                 <button
                   key={key}
@@ -176,7 +217,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                       : 'bg-[#0B1020]/60 border-white/10 text-slate-300 hover:border-[#3B82F6]/40'
                   }`}
                 >
-                  <div className="text-xs font-semibold">{slot.label}</div>
+                  <div className="text-xs font-semibold">{slotLabel}</div>
                   <div className="mt-0.5 text-[11px] font-mono text-[#93C5FD] tabular-nums">
                     {slot.timeLabel}
                   </div>
@@ -198,7 +239,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={onTestNotification}
             className="min-h-[44px] px-5 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-xs font-semibold text-white transition-colors cursor-pointer whitespace-nowrap"
           >
-            Test Notification
+            {t.testNotification}
           </button>
         </div>
       </section>
@@ -221,12 +262,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             onClick={onOpenCountryPicker}
             className="mt-5 min-h-[42px] w-full rounded-xl bg-white/[0.06] hover:bg-white/10 border border-white/10 text-xs font-semibold text-white cursor-pointer"
           >
-            Switch Country
+            {t.switchCountry}
           </button>
         </section>
 
         <section className="glass-card rounded-3xl p-5 sm:p-6">
-          <h2 className="text-base font-bold text-white">Explanation Language</h2>
+          <h2 className="text-base font-bold text-white">{t.explanationLanguage}</h2>
           <p className="mt-0.5 text-xs text-slate-400">
             Used inside Study Cards, Quizzes, and Interview feedback.
           </p>
@@ -259,7 +300,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <Database className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-base font-bold text-white">Built-In Offline Database</h2>
+            <h2 className="text-base font-bold text-white">{t.offlineDatabase}</h2>
             <p className="text-xs text-slate-400">
               All {OFFLINE_BANK_COUNTS.total} questions bundled locally · Dec 2026 officeholders verified
             </p>
@@ -381,6 +422,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </div>
       </section>
 
+      {/* Customer Support Hub, FAQs & Mandatory Government Disclaimer */}
+      <SupportHub
+        activeCountry={activeCountry}
+        t={t}
+        tickets={supportTickets}
+        onSubmitTicket={onSubmitSupportTicket}
+      />
+
       {/* Install App (PWA) & Actions */}
       <section className="glass-card rounded-3xl p-5 sm:p-6 space-y-3">
         {!isInstalled && (isInstallable || isIOS) && (
@@ -415,7 +464,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div className="flex items-center gap-3">
             <Star className="w-4 h-4 text-amber-400" />
-            <span className="text-sm font-medium text-white">Rate WALLKENO</span>
+            <span className="text-sm font-medium text-white">{t.rateApp}</span>
           </div>
           <span className="text-xs text-slate-400 font-mono tabular-nums">
             {rating ? `${rating.stars}/5 saved` : 'Leave rating →'}
@@ -429,7 +478,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div className="flex items-center gap-3">
             <RotateCcw className="w-4 h-4 text-[#60A5FA]" />
-            <span className="text-sm font-medium text-white">Replay Onboarding</span>
+            <span className="text-sm font-medium text-white">{t.replayOnboarding}</span>
           </div>
           <span className="text-xs text-slate-400">3 slides →</span>
         </button>
@@ -441,7 +490,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         >
           <div className="flex items-center gap-3">
             <Trash2 className="w-4 h-4 text-red-400" />
-            <span className="text-sm font-medium text-red-300">Reset All Progress</span>
+            <span className="text-sm font-medium text-red-300">{t.resetProgress}</span>
           </div>
           <span className="text-xs text-red-400/75">Local data</span>
         </button>

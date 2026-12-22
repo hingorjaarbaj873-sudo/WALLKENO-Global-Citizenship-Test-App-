@@ -2,6 +2,47 @@ export type CountryCode = 'USA' | 'UK' | 'Canada';
 
 export type ExplanationLang = 'EN' | 'GU' | 'HI' | 'ES' | 'AR';
 
+export type UILanguageCode =
+  | 'en'
+  | 'gu'
+  | 'hi'
+  | 'pa'
+  | 'es'
+  | 'ar'
+  | 'fr'
+  | 'zh'
+  | 'ko'
+  | 'tl'
+  | 'vi'
+  | 'pt'
+  | 'ur'
+  | 'bn'
+  | 'ru'
+  | 'de'
+  | 'it'
+  | 'pl'
+  | 'so'
+  | 'fa'
+  | 'ja'
+  | 'ta';
+
+export type SupportIssueType =
+  | 'question'
+  | 'translation'
+  | 'bug'
+  | 'feature'
+  | 'general';
+
+export interface SupportTicket {
+  id: string;
+  issueType: SupportIssueType;
+  questionId?: string;
+  email?: string;
+  message: string;
+  createdAt: string;
+  country: CountryCode;
+}
+
 export type AnswerLetter = 'A' | 'B' | 'C' | 'D';
 
 export type NavTab = 'home' | 'learn' | 'practice' | 'interview' | 'profile';
@@ -107,6 +148,7 @@ export interface AppState {
   onboardingComplete: boolean;
   countrySelectedOnce: boolean;
   activeCountry: CountryCode;
+  uiLanguage: UILanguageCode;
   preferredLang: ExplanationLang;
   progressByCountry: Record<CountryCode, CountryProgress>;
   wrongAnswers: WrongAnswerEntry[];
@@ -118,6 +160,7 @@ export interface AppState {
   notifications: NotificationItem[];
   notificationPrefs: NotificationPrefs;
   customQuestions: QuestionRow[];
+  supportTickets: SupportTicket[];
   rating: RatingRecord | null;
   hasSeenRatingModal: boolean;
 }

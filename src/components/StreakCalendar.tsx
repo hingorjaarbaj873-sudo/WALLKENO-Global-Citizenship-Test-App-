@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Flame } from 'lucide-react';
+import { UIStrings } from '../data/uiTranslations';
 
 interface StreakCalendarProps {
   activeDates: string[];
   streakCount: number;
+  t?: UIStrings;
 }
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -14,7 +16,7 @@ function formatDateKey(year: number, monthIndex: number, day: number): string {
   return `${year}-${m}-${d}`;
 }
 
-export const StreakCalendar: React.FC<StreakCalendarProps> = ({ activeDates, streakCount }) => {
+export const StreakCalendar: React.FC<StreakCalendarProps> = ({ activeDates, streakCount, t }) => {
   const today = useMemo(() => new Date(), []);
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
@@ -60,13 +62,16 @@ export const StreakCalendar: React.FC<StreakCalendarProps> = ({ activeDates, str
     <section className="glass-card rounded-3xl p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-white">Monthly Streak Calendar</h2>
+          <h2 className="text-base font-bold text-white">
+            {t?.monthlyStreakCalendar || 'Monthly Streak Calendar'}
+          </h2>
           <p className="mt-0.5 text-xs text-slate-400">
-            <span className="font-mono tabular-nums text-slate-200">{activeInMonth}</span> active{' '}
-            {activeInMonth === 1 ? 'day' : 'days'} in {monthLabel.split(' ')[0]} ·{' '}
+            <span className="font-mono tabular-nums text-slate-200">{activeInMonth}</span>{' '}
+            {t?.activeDays || 'active days'} ·{' '}
             <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
               <Flame className="w-3.5 h-3.5" />
-              <span className="font-mono tabular-nums">{streakCount}</span> day streak
+              <span className="font-mono tabular-nums">{streakCount}</span>{' '}
+              {t?.dayStreak || 'day streak'}
             </span>
           </p>
         </div>

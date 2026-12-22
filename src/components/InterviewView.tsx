@@ -16,6 +16,7 @@ import {
   QuestionRow,
 } from '../types';
 import { COUNTRY_META, LANGUAGE_META } from '../data/questions';
+import { translateCategory, UIStrings } from '../data/uiTranslations';
 import { getExplanation } from '../utils/storage';
 import { speakText, stopSpeaking } from '../utils/notifications';
 
@@ -24,6 +25,7 @@ interface InterviewViewProps {
   countryQuestions: QuestionRow[];
   preferredLang: ExplanationLang;
   interviewHistory: InterviewSession[];
+  t: UIStrings;
   onSaveSession: (session: Omit<InterviewSession, 'id' | 'date'>) => void;
 }
 
@@ -87,6 +89,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
   countryQuestions,
   preferredLang,
   interviewHistory,
+  t,
   onSaveSession,
 }) => {
   const country = COUNTRY_META[activeCountry];
@@ -244,7 +247,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
           {country.flag} {country.officerTitle}
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Voice Mock Interview
+          {t.voiceMockInterview}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
           Listen to spoken exam questions, reply by voice or text, and get instant accuracy coaching.
@@ -281,7 +284,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
               className="mt-6 w-full sm:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-40 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_30px_-10px_rgba(59,130,246,0.75)] cursor-pointer"
             >
               <Mic className="w-4 h-4" />
-              Begin Voice Interview
+              {t.beginInterview}
             </button>
           </section>
 
@@ -321,7 +324,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
         <section className="max-w-3xl mx-auto glass-card-strong rounded-3xl p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-[#93C5FD]">
-              Prompt {index + 1} of {oralRound.length} · {currentQuestion.Category}
+              {index + 1} / {oralRound.length} · {translateCategory(currentQuestion.Category, t)}
             </span>
             <button
               type="button"
@@ -329,7 +332,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
               className="min-h-[38px] px-3 rounded-xl bg-white/[0.06] hover:bg-[#3B82F6]/25 border border-white/10 text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer"
             >
               <Volume2 className="w-3.5 h-3.5 text-[#60A5FA]" />
-              Repeat
+              {t.repeat}
             </button>
           </div>
 
@@ -350,7 +353,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
                 }`}
               >
                 {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                {listening ? 'Stop Listening' : micSupported ? 'Speak Answer' : 'Type Answer'}
+                {listening ? t.stopListening : micSupported ? t.speakAnswer : 'Type Answer'}
               </button>
 
               <input
@@ -379,7 +382,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
                 className="w-full sm:w-auto min-h-[46px] px-6 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                Check Answer
+                {t.checkAnswer}
               </button>
             </div>
           ) : (
@@ -421,7 +424,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
                   onClick={handleNext}
                   className="w-full sm:w-auto min-h-[48px] px-7 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {index + 1 >= oralRound.length ? 'Finish Interview' : 'Next Prompt'}
+                  {index + 1 >= oralRound.length ? t.finishInterview : t.nextPrompt}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>

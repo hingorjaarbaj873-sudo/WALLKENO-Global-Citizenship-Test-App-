@@ -11,12 +11,14 @@ import {
 } from 'lucide-react';
 import { CountryCode, MockTestResult, QuestionRow, WrongAnswerEntry } from '../types';
 import { COUNTRY_META } from '../data/questions';
+import { translateCategory, UIStrings } from '../data/uiTranslations';
 
 interface PracticeViewProps {
   activeCountry: CountryCode;
   countryQuestions: QuestionRow[];
   wrongEntries: WrongAnswerEntry[];
   mockHistory: MockTestResult[];
+  t: UIStrings;
   onStartMock: () => void;
   onStartDaily10: () => void;
   onReviewWrong: () => void;
@@ -29,6 +31,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
   countryQuestions,
   wrongEntries,
   mockHistory,
+  t,
   onStartMock,
   onStartDaily10,
   onReviewWrong,
@@ -48,10 +51,10 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           {country.flag} {country.examTitle}
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Practice &amp; Mock Exams
+          {t.practiceTitle}
         </h1>
         <p className="mt-1 text-sm text-slate-400">
-          Simulate official test rules, target missed answers, or run focused drills.
+          {t.officialExamSim} · {country.mockPassScore}/{country.mockTotalQuestions}
         </p>
       </div>
 
@@ -61,7 +64,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
           <div>
             <div className="flex items-center gap-2 text-xs font-medium text-[#93C5FD]">
               <Award className="w-4 h-4" />
-              <span>Official Exam Simulation</span>
+              <span>{t.officialExamSim}</span>
             </div>
             <h2 className="mt-2 text-xl sm:text-2xl font-bold text-white">
               {country.name} Citizenship Mock Test
@@ -88,7 +91,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             className="w-full md:w-auto min-h-[50px] px-7 py-3 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_12px_30px_-10px_rgba(59,130,246,0.75)] transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0"
           >
             <Play className="w-4 h-4" />
-            Start Mock Test
+            {t.startMockTest}
           </button>
         </div>
       </section>
@@ -105,11 +108,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Daily 10 Challenge</h3>
-              <p className="text-xs text-slate-400">Priority weak &amp; unanswered questions</p>
+              <h3 className="text-base font-bold text-white">{t.daily10Title}</h3>
+              <p className="text-xs text-slate-400">{t.daily10Desc}</p>
             </div>
           </div>
-          <p className="mt-4 text-xs font-semibold text-[#60A5FA]">Launch 10-question session →</p>
+          <p className="mt-4 text-xs font-semibold text-[#60A5FA]">{t.startDaily10} →</p>
         </button>
 
         <div className="glass-card-danger rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
@@ -119,7 +122,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-white">Wrong Answers Log</h3>
+                <h3 className="text-base font-bold text-white">{t.wrongLogTitle}</h3>
                 <p className="text-xs text-red-200/75">
                   <span className="font-mono tabular-nums">{countryWrong.length}</span> saved for{' '}
                   {country.shortName}
@@ -143,16 +146,16 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
             onClick={onReviewWrong}
             className="mt-4 min-h-[42px] w-full rounded-xl bg-red-500/20 hover:bg-red-500/30 disabled:opacity-40 disabled:cursor-not-allowed border border-red-400/35 text-xs font-semibold text-red-100 transition-colors cursor-pointer"
           >
-            {countryWrong.length > 0 ? 'Review Missed Questions' : 'No Missed Questions Yet'}
+            {countryWrong.length > 0 ? t.reviewMissed : t.wrongLogEmpty}
           </button>
         </div>
       </div>
 
       {/* Focused Category Drills */}
       <section className="glass-card rounded-3xl p-5 sm:p-6">
-        <h2 className="text-base font-bold text-white">Quick Topic Drills</h2>
+        <h2 className="text-base font-bold text-white">{t.quickTopicDrills}</h2>
         <p className="mt-0.5 text-xs text-slate-400">
-          Jump straight into loaded {country.shortName} categories.
+          {country.flag} {country.shortName} · {countryQuestions.length}
         </p>
 
         <div className="mt-4 divide-y divide-white/[0.06]">
@@ -166,7 +169,9 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                 className="w-full py-3.5 flex items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors rounded-xl px-2 -mx-2 cursor-pointer"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white truncate">{cat}</p>
+                  <p className="text-sm font-semibold text-white truncate">
+                    {translateCategory(cat, t)}
+                  </p>
                   <p className="text-xs text-slate-400 font-mono tabular-nums">
                     {qs.length} {qs.length === 1 ? 'question' : 'questions'}
                   </p>
@@ -182,7 +187,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
 
       {/* Recent Test History */}
       <section className="glass-card rounded-3xl p-5 sm:p-6">
-        <h2 className="text-base font-bold text-white">Recent Results</h2>
+        <h2 className="text-base font-bold text-white">{t.recentResults}</h2>
         {countryHistory.length === 0 ? (
           <p className="mt-3 text-xs text-slate-400">
             Complete a mock test or Daily 10 session to track your score history here.
@@ -219,7 +224,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
                       item.passed ? 'text-emerald-400' : 'text-red-400'
                     }`}
                   >
-                    {item.passed ? 'Passed' : 'Review'}
+                    {item.passed ? t.passed : t.review}
                   </p>
                 </div>
               </div>

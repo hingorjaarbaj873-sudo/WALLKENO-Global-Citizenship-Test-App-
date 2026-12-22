@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
+import { UIStrings } from '../data/uiTranslations';
 
 interface ReadinessRingProps {
   score: number;
   size?: number;
   strokeWidth?: number;
+  t?: UIStrings;
 }
 
 export const ReadinessRing: React.FC<ReadinessRingProps> = ({
   score,
   size = 168,
   strokeWidth = 12,
+  t,
 }) => {
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const [animatedScore, setAnimatedScore] = useState(0);
@@ -27,12 +30,12 @@ export const ReadinessRing: React.FC<ReadinessRingProps> = ({
 
   const readinessLabel =
     clamped >= 80
-      ? 'Exam Ready'
+      ? t?.examReady || 'Exam Ready'
       : clamped >= 50
-      ? 'On Track'
+      ? t?.onTrack || 'On Track'
       : clamped > 0
-      ? 'Building Momentum'
-      : 'Start Practicing';
+      ? t?.buildingMomentum || 'Building Momentum'
+      : t?.startPracticing || 'Start Practicing';
 
   return (
     <div
