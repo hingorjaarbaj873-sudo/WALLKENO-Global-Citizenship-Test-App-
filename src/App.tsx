@@ -6,6 +6,7 @@ import {
   ExplanationLang,
   InterviewSession,
   NavTab,
+  ProPlanId,
   QuestionRow,
   QuizSessionConfig,
   ReminderSlot,
@@ -46,6 +47,7 @@ import { NotificationDrawer } from './components/NotificationDrawer';
 import { RateModal } from './components/RateModal';
 import { LanguagePickerModal } from './components/LanguagePickerModal';
 import { SupportCenterModal } from './components/SupportCenterModal';
+import { ProUpgradeModal } from './components/ProUpgradeModal';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -55,6 +57,7 @@ export default function App() {
   const [showCountryModal, setShowCountryModal] = useState(false);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showProModal, setShowProModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -282,6 +285,73 @@ export default function App() {
     }));
     showToastMessage(`Support ticket ${id} submitted.`);
     return id;
+  };
+
+  const handleUnlockPro = (plan: ProPlanId) => {
+    setState((prev) => ({
+      ...prev,
+      proStatus: {
+        isPro: true,
+        plan,
+        unlockedAt: new Date().toISOString(),
+      },
+    }));
+    setShowProModal(false);
+    const label =
+      plan === 'monthly'
+        ? 'Monthly Pass ($6.99/mo)'
+        : plan === 'annual'
+          ? 'Annual Pass ($19.99/yr)'
+          : 'Lifetime Access ($29.99)';
+    showToastMessage(`WALLKENO Pro unlocked — ${label}. All ads hidden!`);
+  };
+
+  const handleRestoreDemoPro = () => {
+    setState((prev) => ({
+      ...prev,
+      proStatus: {
+        isPro: true,
+        plan: prev.proStatus.plan || 'lifetime',
+        unlockedAt: new Date().toISOString(),
+      },
+    }));
+    setShowProModal(false);
+    showToastMessage('Demo Pro Unlock restored. All 3 countries & ad-free mode active!');
+  };
+
+  const handleToggleDemoPro = (enable: boolean) => {
+    setState((prev) => ({
+      ...prev,
+      proStatus: enable
+        ? {
+            isPro: true,
+            plan: prev.proStatus.plan || 'lifetime',
+            unlockedAt: new Date().toISOString(),
+          }
+        : {
+            isPro: false,
+            plan: null,
+            unlockedAt: null,
+          },
+    }));
+    showToastMessage(
+      enable
+        ? 'WALLKENO Pro Demo Mode enabled — ads hidden.'
+        : 'Switched back to Free Tier — AdSense slots visible.'
+    );
+  };
+
+  const handleRevertFree = () => {
+    setState((prev) => ({
+      ...prev,
+      proStatus: {
+        isPro: false,
+        plan: null,
+        unlockedAt: null,
+      },
+    }));
+    setShowProModal(false);
+    showToastMessage('Switched back to Free Tier (with ads).');
   };
 
   const handleAnswerRecorded = useCallback((question: QuestionRow, isCorrect: boolean) => {
@@ -567,9 +637,11 @@ export default function App() {
         activeCountry={state.activeCountry}
         uiLanguage={state.uiLanguage}
         unreadCount={unreadCount}
+        isPro={state.proStatus.isPro}
         onOpenCountryPicker={() => setShowCountryModal(true)}
         onOpenLanguagePicker={() => setShowLanguageModal(true)}
         onOpenSupport={() => setShowSupportModal(true)}
+        onOpenPro={() => setShowProModal(true)}
         onOpenNotifications={() => setShowNotifications(true)}
         onLogoClick={() => {
           setActiveQuiz(null);
@@ -584,6 +656,8 @@ export default function App() {
             activeCountry={state.activeCountry}
             preferredLang={state.preferredLang}
             starredIds={state.progressByCountry[state.activeCountry].starredIds}
+            isPro={state.proStatus.isPro}
+            onOpenPro={() => setShowProModal(true)}
             onToggleStar={handleToggleStar}
             onChangeLang={handleChangeLang}
             onAnswerRecorded={handleAnswerRecorded}
@@ -600,6 +674,7 @@ export default function App() {
                 wrongCount={countryWrongEntries.length}
                 streakCount={state.streakCount}
                 activeDates={state.activeDates}
+                isPro={state.proStatus.isPro}
                 t={t}
                 onChangeExamDate={handleChangeExamDate}
                 onStartDaily10={startDaily10}
@@ -607,6 +682,7 @@ export default function App() {
                 onStartMock={startMockTest}
                 onNavigate={setActiveTab}
                 onOpenCountryPicker={() => setShowCountryModal(true)}
+                onOpenPro={() => setShowProModal(true)}
               />
             )}
 
@@ -678,6 +754,9 @@ export default function App() {
                 customQuestionsCount={state.customQuestions.length}
                 rating={state.rating}
                 supportTickets={state.supportTickets}
+                proStatus={state.proStatus}
+                onOpenPro={() => setShowProModal(true)}
+                onToggleDemoPro={handleToggleDemoPro}
                 onOpenCountryPicker={() => setShowCountryModal(true)}
                 onOpenLanguagePicker={() => setShowLanguageModal(true)}
                 onChangeLang={handleChangeLang}
@@ -747,6 +826,16 @@ export default function App() {
         tickets={state.supportTickets}
         onSubmitTicket={handleSubmitSupportTicket}
         onClose={() => setShowSupportModal(false)}
+      />
+
+      {/* WALLKENO Pro Subscription Modal */}
+      <ProUpgradeModal
+        open={showProModal}
+        proStatus={state.proStatus}
+        onUnlockPro={handleUnlockPro}
+        onRestoreDemoPro={handleRestoreDemoPro}
+        onRevertFree={handleRevertFree}
+        onClose={() => setShowProModal(false)}
       />
 
       {/* Country Switcher Modal */}

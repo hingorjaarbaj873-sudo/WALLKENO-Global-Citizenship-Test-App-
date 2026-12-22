@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Award,
   CheckCircle2,
+  Crown,
   Flame,
   Mic,
   Target,
@@ -16,6 +17,7 @@ import { computeReadinessScore } from '../utils/storage';
 import { ReadinessRing } from './ReadinessRing';
 import { StreakCalendar } from './StreakCalendar';
 import { ExamCountdownCard } from './ExamCountdownCard';
+import { AdSenseBanner } from './AdSenseBanner';
 
 interface HomeDashboardProps {
   activeCountry: CountryCode;
@@ -24,6 +26,7 @@ interface HomeDashboardProps {
   wrongCount: number;
   streakCount: number;
   activeDates: string[];
+  isPro: boolean;
   t: UIStrings;
   onChangeExamDate: (date: string | null) => void;
   onStartDaily10: () => void;
@@ -31,6 +34,7 @@ interface HomeDashboardProps {
   onStartMock: () => void;
   onNavigate: (tab: NavTab) => void;
   onOpenCountryPicker: () => void;
+  onOpenPro: () => void;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -40,6 +44,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   wrongCount,
   streakCount,
   activeDates,
+  isPro,
   t,
   onChangeExamDate,
   onStartDaily10,
@@ -47,6 +52,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onStartMock,
   onNavigate,
   onOpenCountryPicker,
+  onOpenPro,
 }) => {
   const country = COUNTRY_META[activeCountry];
   const readiness = computeReadinessScore(activeCountry, progress, countryQuestions);
@@ -149,6 +155,51 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </section>
 
+      {/* WALLKENO Pro Upgrade / Active Banner */}
+      <section>
+        <button
+          type="button"
+          onClick={onOpenPro}
+          className={`w-full rounded-3xl p-4 sm:p-5 text-left transition-all cursor-pointer flex items-center justify-between gap-4 border ${
+            isPro
+              ? 'bg-gradient-to-r from-amber-500/12 via-[#111827] to-[#1E3A8A]/25 border-amber-400/35 hover:border-amber-400/55'
+              : 'bg-gradient-to-r from-[#1E3A8A]/40 via-[#111827] to-amber-500/15 border-[#3B82F6]/40 hover:border-amber-400/45 shadow-[0_12px_34px_-16px_rgba(59,130,246,0.55)]'
+          }`}
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${
+                isPro
+                  ? 'bg-amber-500/20 border-amber-400/45 text-amber-300'
+                  : 'bg-gradient-to-br from-amber-400/25 to-[#3B82F6]/30 border-amber-400/40 text-amber-300'
+              }`}
+            >
+              <Crown className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm sm:text-base font-bold text-white truncate">
+                {isPro ? 'WALLKENO Pro Active' : 'Upgrade to WALLKENO Pro'}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-300 truncate">
+                {isPro
+                  ? 'Ad-free across USA, UK & Canada · All Pro tools unlocked'
+                  : 'Ad-free · Unlimited AI Voice Interviews & Audio · From $1.67/mo'}
+              </p>
+            </div>
+          </div>
+          <span
+            className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              isPro
+                ? 'bg-amber-500/15 text-amber-200 border border-amber-400/35'
+                : 'bg-[#3B82F6] hover:bg-[#2563EB] text-white'
+            }`}
+          >
+            {isPro ? 'Manage' : 'Go Pro'}
+            <ArrowRight className="w-3.5 h-3.5" />
+          </span>
+        </button>
+      </section>
+
       {/* Quick Action Cards */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button
@@ -246,6 +297,14 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </p>
         </section>
       </div>
+
+      {/* <!-- Google AdSense Slot: Home Dashboard Banner (automatically hidden when Pro is active) --> */}
+      <AdSenseBanner
+        isPro={isPro}
+        slotId="WALLKENO_HOME_BOTTOM_SLOT"
+        placementLabel="Home Feed"
+        onUpgradeClick={onOpenPro}
+      />
     </div>
   );
 };

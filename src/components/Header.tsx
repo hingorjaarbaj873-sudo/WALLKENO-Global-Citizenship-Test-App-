@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, ChevronDown, Globe, HelpCircle } from 'lucide-react';
+import { Bell, ChevronDown, Crown, Globe, HelpCircle } from 'lucide-react';
 import { CountryCode, UILanguageCode } from '../types';
 import { COUNTRY_META } from '../data/questions';
 import { UI_LANGUAGE_MAP } from '../data/uiTranslations';
@@ -8,9 +8,11 @@ import { ShieldWolfLogo } from './ShieldWolfLogo';
 interface HeaderProps {
   activeCountry: CountryCode;
   uiLanguage: UILanguageCode;
+  isPro: boolean;
   unreadCount: number;
   onOpenCountryPicker: () => void;
   onOpenLanguagePicker: () => void;
+  onOpenPro: () => void;
   onOpenSupport: () => void;
   onOpenNotifications: () => void;
   onLogoClick: () => void;
@@ -19,9 +21,11 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activeCountry,
   uiLanguage,
+  isPro,
   unreadCount,
   onOpenCountryPicker,
   onOpenLanguagePicker,
+  onOpenPro,
   onOpenSupport,
   onOpenNotifications,
   onLogoClick,
@@ -68,6 +72,20 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
             <span className="hidden xs:inline sm:inline">{country.shortName}</span>
             <ChevronDown className="w-3.5 h-3.5 text-[#93C5FD]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenPro}
+            aria-label={isPro ? 'WALLKENO Pro active' : 'Upgrade to WALLKENO Pro'}
+            className={`flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] sm:px-2.5 rounded-full border text-[11px] font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+              isPro
+                ? 'bg-amber-400/20 border-amber-300/60 text-amber-200 shadow-[0_0_14px_-4px_rgba(251,191,36,0.65)]'
+                : 'bg-amber-500/12 border-amber-400/40 hover:border-amber-300 text-amber-300 hover:text-amber-200'
+            }`}
+          >
+            <Crown className={`w-4 h-4 ${isPro ? 'fill-amber-300/40' : ''}`} />
+            <span className="hidden lg:inline">{isPro ? 'PRO' : 'Pro'}</span>
           </button>
 
           <button

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   Bell,
+  Crown,
   Database,
   Download,
   FileSpreadsheet,
@@ -16,6 +17,7 @@ import {
   CountryCode,
   ExplanationLang,
   NotificationPrefs,
+  ProStatus,
   QuestionRow,
   RatingRecord,
   ReminderSlot,
@@ -48,8 +50,11 @@ interface ProfileViewProps {
   customQuestionsCount: number;
   rating: RatingRecord | null;
   supportTickets: SupportTicket[];
+  proStatus: ProStatus;
   onOpenCountryPicker: () => void;
   onOpenLanguagePicker: () => void;
+  onOpenPro: () => void;
+  onToggleDemoPro: (enable: boolean) => void;
   onChangeLang: (lang: ExplanationLang) => void;
   onToggleNotifications: (enabled: boolean) => void;
   onChangeReminderSlot: (slot: ReminderSlot) => void;
@@ -72,8 +77,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   customQuestionsCount,
   rating,
   supportTickets,
+  proStatus,
   onOpenCountryPicker,
   onOpenLanguagePicker,
+  onOpenPro,
+  onToggleDemoPro,
   onChangeLang,
   onToggleNotifications,
   onChangeReminderSlot,
@@ -139,6 +147,69 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           {t.globalAppLanguageDesc}
         </p>
       </div>
+
+      {/* WALLKENO Pro Banner + Restore Purchase / Demo Pro Unlock Toggle */}
+      <section className="glass-card-strong rounded-3xl p-5 sm:p-6 border border-amber-400/35 bg-gradient-to-br from-[#121A33] via-[#101830] to-[#0B1020] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="h-11 w-11 rounded-2xl bg-amber-400/18 border border-amber-300/45 flex items-center justify-center text-amber-300 shrink-0">
+              <Crown className="w-5 h-5 fill-amber-300/20" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-white">
+                  {proStatus.isPro ? 'WALLKENO Pro Active' : 'Upgrade to WALLKENO Pro'}
+                </h2>
+                {proStatus.isPro && (
+                  <span className="rounded-full bg-emerald-500/20 border border-emerald-400/45 px-2 py-0.5 text-[10px] font-bold text-emerald-300 uppercase">
+                    {proStatus.plan || 'lifetime'}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-300 mt-0.5">
+                {proStatus.isPro
+                  ? '100% Ad-Free · Unlimited Voice Interviews · Hands-Free Audio · All 3 Countries.'
+                  : 'From $19.99/yr (Save 76%) or $29.99 Lifetime · USA, UK & Canada unlocked.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenPro}
+            className="min-h-[44px] px-5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#3B82F6] hover:brightness-110 text-xs font-bold text-white shadow-[0_10px_24px_-10px_rgba(59,130,246,0.8)] cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {proStatus.isPro ? 'Manage Plan' : 'View Pro Plans'}
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/[0.08]">
+          <div>
+            <p className="text-xs font-semibold text-white">
+              Restore Purchase / Demo Pro Unlock
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Toggle Pro Mode on or off anytime to preview ad-free mode and unlocked perks.
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={proStatus.isPro}
+            aria-label="Restore Purchase / Demo Pro Unlock"
+            onClick={() => onToggleDemoPro(!proStatus.isPro)}
+            className={`relative h-7 w-12 rounded-full transition-colors cursor-pointer shrink-0 ${
+              proStatus.isPro ? 'bg-amber-400' : 'bg-white/15'
+            }`}
+          >
+            <span
+              className={`absolute top-1 left-1 h-5 w-5 rounded-full bg-white transition-transform ${
+                proStatus.isPro ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </button>
+        </div>
+      </section>
 
       {/* Global 22-Language App UI Switcher */}
       <section className="glass-card-strong rounded-3xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#3B82F6]/35">

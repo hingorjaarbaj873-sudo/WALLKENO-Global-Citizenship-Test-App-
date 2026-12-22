@@ -22,12 +22,15 @@ import {
 import { COUNTRY_META, LANGUAGE_LIST, LANGUAGE_META } from '../data/questions';
 import { getExplanation } from '../utils/storage';
 import { speakText, stopSpeaking } from '../utils/notifications';
+import { AdSenseBanner } from './AdSenseBanner';
 
 interface QuizEngineProps {
   session: QuizSessionConfig;
   activeCountry: CountryCode;
   preferredLang: ExplanationLang;
   starredIds: string[];
+  isPro: boolean;
+  onOpenPro: () => void;
   onToggleStar: (questionId: string, country?: CountryCode) => void;
   onChangeLang: (lang: ExplanationLang) => void;
   onAnswerRecorded: (question: QuestionRow, isCorrect: boolean) => void;
@@ -82,6 +85,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   activeCountry,
   preferredLang,
   starredIds,
+  isPro,
+  onOpenPro,
   onToggleStar,
   onChangeLang,
   onAnswerRecorded,
@@ -299,6 +304,14 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             </button>
           </div>
         </div>
+
+        {/* <!-- Google AdSense Slot: Quiz Results Banner (automatically hidden when Pro is active) --> */}
+        <AdSenseBanner
+          isPro={isPro}
+          slotId="WALLKENO_QUIZ_RESULTS_SLOT"
+          placementLabel="Quiz Summary"
+          onUpgradeClick={onOpenPro}
+        />
       </div>
     );
   }

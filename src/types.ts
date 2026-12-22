@@ -132,6 +132,14 @@ export interface NotificationPrefs {
   lastSentDate: string | null;
 }
 
+export type ProPlanId = 'monthly' | 'annual' | 'lifetime';
+
+export interface ProStatus {
+  isPro: boolean;
+  plan: ProPlanId | null;
+  unlockedAt: string | null;
+}
+
 export interface RatingRecord {
   stars: number;
   comment: string;
@@ -167,6 +175,7 @@ export interface AppState {
   notificationPrefs: NotificationPrefs;
   customQuestions: QuestionRow[];
   supportTickets: SupportTicket[];
+  proStatus: ProStatus;
   rating: RatingRecord | null;
   hasSeenRatingModal: boolean;
 }

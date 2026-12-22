@@ -78,6 +78,11 @@ export function createInitialState(): AppState {
     },
     customQuestions: [],
     supportTickets: [],
+    proStatus: {
+      isPro: false,
+      plan: null,
+      unlockedAt: null,
+    },
     rating: null,
     hasSeenRatingModal: false,
   };
@@ -154,6 +159,13 @@ export function loadState(): AppState {
       activeDates: Array.isArray(parsed.activeDates) ? parsed.activeDates : [],
       customQuestions: Array.isArray(parsed.customQuestions) ? parsed.customQuestions : [],
       supportTickets: Array.isArray(parsed.supportTickets) ? parsed.supportTickets : [],
+      proStatus: {
+        isPro: Boolean(parsed.proStatus?.isPro),
+        plan: parsed.proStatus?.plan || null,
+        unlockedAt: typeof parsed.proStatus?.unlockedAt === 'string'
+          ? parsed.proStatus.unlockedAt
+          : null,
+      },
     };
   } catch {
     return createInitialState();
