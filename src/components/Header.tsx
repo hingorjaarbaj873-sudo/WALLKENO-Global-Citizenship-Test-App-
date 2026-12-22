@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, ChevronDown, Globe } from 'lucide-react';
+import { Bell, ChevronDown, Globe, HelpCircle } from 'lucide-react';
 import { CountryCode, UILanguageCode } from '../types';
 import { COUNTRY_META } from '../data/questions';
 import { UI_LANGUAGE_MAP } from '../data/uiTranslations';
@@ -11,6 +11,7 @@ interface HeaderProps {
   unreadCount: number;
   onOpenCountryPicker: () => void;
   onOpenLanguagePicker: () => void;
+  onOpenSupport: () => void;
   onOpenNotifications: () => void;
   onLogoClick: () => void;
 }
@@ -21,6 +22,7 @@ export const Header: React.FC<HeaderProps> = ({
   unreadCount,
   onOpenCountryPicker,
   onOpenLanguagePicker,
+  onOpenSupport,
   onOpenNotifications,
   onLogoClick,
 }) => {
@@ -66,6 +68,16 @@ export const Header: React.FC<HeaderProps> = ({
             </span>
             <span className="hidden xs:inline sm:inline">{country.shortName}</span>
             <ChevronDown className="w-3.5 h-3.5 text-[#93C5FD]" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSupport}
+            aria-label="Open Help & Support Center"
+            className="flex items-center justify-center gap-1 min-h-[38px] min-w-[38px] sm:px-3 rounded-full bg-[#1E3A8A]/25 border border-[#3B82F6]/35 hover:border-[#3B82F6] text-xs font-semibold text-[#BFDBFE] hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <HelpCircle className="w-[17px] h-[17px]" />
+            <span className="hidden md:inline">Help &amp; Support</span>
           </button>
 
           <button

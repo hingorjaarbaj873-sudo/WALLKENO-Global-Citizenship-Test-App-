@@ -1,13 +1,19 @@
 import React, { useState } from 'react';
 import {
+  Award,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   FileText,
+  Headphones,
   HelpCircle,
+  Layers,
   MessageSquare,
+  Mic,
   ShieldAlert,
   ShieldCheck,
+  Target,
   X,
 } from 'lucide-react';
 import { CountryCode, SupportIssueType, SupportTicket } from '../types';
@@ -16,10 +22,61 @@ import { UIStrings } from '../data/uiTranslations';
 const DISCLAIMER_TEXT =
   'WALLKENO is an independent educational study tool and is NOT affiliated with, endorsed by, or connected to USCIS (U.S. Government), GOV.UK (UK Home Office), or IRCC (Government of Canada).';
 
+const HOW_TO_USE_STEPS = [
+  {
+    step: '01',
+    title: 'Quiz & Mock Exams',
+    desc: 'Open Practice to take the Daily 10, topic drills, or timed full mock exams. Missed questions auto-save to Wrong Answers Log.',
+    icon: Target,
+  },
+  {
+    step: '02',
+    title: '3D Flashcards & Stars',
+    desc: 'Tap Learn → 3D Flashcards to flip cards, swipe Next/Prev, star hard questions, and mark Know It or Still Learning.',
+    icon: Layers,
+  },
+  {
+    step: '03',
+    title: 'Hands-Free Audio Mode',
+    desc: 'Listen while walking or driving: English question → 2s pause → answer → native explanation, with speed & bilingual toggles.',
+    icon: Headphones,
+  },
+  {
+    step: '04',
+    title: 'Voice Mock Interview',
+    desc: 'Speak aloud to your country’s officer, toggle Translate Question Hint (22 languages), try USA dictation, and review your scorecard.',
+    icon: Mic,
+  },
+];
+
+const OFFICIAL_RULES_ROWS = [
+  {
+    flag: '🇺🇸',
+    country: 'USA (USCIS)',
+    bank: '128 questions',
+    passRule: '12 of 20 to pass',
+    timeLimit: 'Oral interview',
+  },
+  {
+    flag: '🇬🇧',
+    country: 'UK (Life in the UK)',
+    bank: '24 exam questions (250 offline)',
+    passRule: '18 of 24 to pass',
+    timeLimit: '45 mins',
+  },
+  {
+    flag: '🇨🇦',
+    country: 'Canada (Discover Canada)',
+    bank: '20 exam questions (250 offline)',
+    passRule: '15 of 20 to pass',
+    timeLimit: '30 mins',
+  },
+];
+
 const FAQS = [
   {
     q: 'What are the official USA (USCIS) citizenship test rules?',
-    a: 'Under the updated USCIS 128-question civics format, applicants are asked up to 20 questions during the naturalization interview and must answer at least 15 correctly (75%) to pass. Applicants aged 65+ with 20+ years as lawful permanent residents qualify for the simplified 20-question designated list.',
+    a: 'Applicants study the USCIS 128-question civics bank and are asked up to 20 questions during the oral naturalization interview—answering 12 of 20 correctly (60%) passes the civics interview mock in WALLKENO. Always confirm the latest USCIS version (2008 vs. 2025) for your filing date at uscis.gov.',
   },
   {
     q: 'What are the official England / UK (Life in the UK) test rules?',
@@ -96,10 +153,78 @@ export const SupportHub: React.FC<SupportHubProps> = ({
           <HelpCircle className="w-5 h-5" />
         </div>
         <div>
-          <h2 className="text-base font-bold text-white">{t.helpAndSupport}</h2>
+          <h2 className="text-base font-bold text-white">{t.helpAndSupport} Center</h2>
           <p className="text-xs text-slate-400">
-            USA USCIS · UK Life in the UK · Canada Discover Canada
+            Quick Guide · Official Rules · FAQs · Ticket Support · Legal Hub
           </p>
+        </div>
+      </div>
+
+      {/* Step-by-Step "How to Use WALLKENO" Quick Guide */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-4 h-4 text-[#60A5FA]" />
+          <h3 className="text-xs font-semibold text-[#93C5FD]">
+            How to Use WALLKENO — Step-by-Step Guide
+          </h3>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {HOW_TO_USE_STEPS.map(({ step, title, desc, icon: Icon }) => (
+            <div
+              key={step}
+              className="rounded-2xl bg-[#0B1020]/65 border border-white/10 p-3.5 flex items-start gap-3"
+            >
+              <div className="h-9 w-9 rounded-xl bg-[#1E3A8A]/45 border border-[#3B82F6]/30 flex items-center justify-center text-[#60A5FA] shrink-0">
+                <Icon className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[10px] font-mono text-[#93C5FD] uppercase tracking-wider">
+                  Step {step}
+                </p>
+                <p className="text-xs font-bold text-white mt-0.5">{title}</p>
+                <p className="mt-1 text-[11px] text-slate-300 leading-relaxed">{desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Country-wise Official Test Rules & Passing Score Table */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2">
+          <Award className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-xs font-semibold text-[#93C5FD]">
+            Official Test Rules &amp; Passing Scores
+          </h3>
+        </div>
+        <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0B1020]/65">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                <th className="py-2.5 px-3.5 font-semibold">Country</th>
+                <th className="py-2.5 px-3.5 font-semibold">Question Bank</th>
+                <th className="py-2.5 px-3.5 font-semibold">Passing Score</th>
+                <th className="py-2.5 px-3.5 font-semibold">Time Limit</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.06]">
+              {OFFICIAL_RULES_ROWS.map((row) => (
+                <tr key={row.country} className="hover:bg-white/[0.02]">
+                  <td className="py-3 px-3.5 font-semibold text-white whitespace-nowrap">
+                    <span className="mr-1.5">{row.flag}</span>
+                    {row.country}
+                  </td>
+                  <td className="py-3 px-3.5 text-slate-300 whitespace-nowrap">{row.bank}</td>
+                  <td className="py-3 px-3.5 font-mono font-semibold text-emerald-300 whitespace-nowrap">
+                    {row.passRule}
+                  </td>
+                  <td className="py-3 px-3.5 font-mono text-[#93C5FD] whitespace-nowrap">
+                    {row.timeLimit}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 

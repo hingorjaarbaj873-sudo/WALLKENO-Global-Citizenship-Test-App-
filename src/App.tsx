@@ -45,6 +45,7 @@ import { QuizEngine } from './components/QuizEngine';
 import { NotificationDrawer } from './components/NotificationDrawer';
 import { RateModal } from './components/RateModal';
 import { LanguagePickerModal } from './components/LanguagePickerModal';
+import { SupportCenterModal } from './components/SupportCenterModal';
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadState());
@@ -53,6 +54,7 @@ export default function App() {
   const [activeQuiz, setActiveQuiz] = useState<QuizSessionConfig | null>(null);
   const [showCountryModal, setShowCountryModal] = useState(false);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -567,6 +569,7 @@ export default function App() {
         unreadCount={unreadCount}
         onOpenCountryPicker={() => setShowCountryModal(true)}
         onOpenLanguagePicker={() => setShowLanguageModal(true)}
+        onOpenSupport={() => setShowSupportModal(true)}
         onOpenNotifications={() => setShowNotifications(true)}
         onLogoClick={() => {
           setActiveQuiz(null);
@@ -734,6 +737,16 @@ export default function App() {
         t={t}
         onSelect={handleSelectUILanguage}
         onClose={() => setShowLanguageModal(false)}
+      />
+
+      {/* Dedicated Help & Support Center Modal */}
+      <SupportCenterModal
+        open={showSupportModal}
+        activeCountry={state.activeCountry}
+        t={t}
+        tickets={state.supportTickets}
+        onSubmitTicket={handleSubmitSupportTicket}
+        onClose={() => setShowSupportModal(false)}
       />
 
       {/* Country Switcher Modal */}
