@@ -65,18 +65,112 @@ export function registerServiceWorker(): void {
   });
 }
 
-export function speakText(text: string, lang: 'en-US' | 'en-GB' | 'en-CA' = 'en-US'): boolean {
+export function getCountrySpeechLocale(
+  country: 'USA' | 'UK' | 'Canada'
+): 'en-US' | 'en-GB' | 'en-CA' {
+  if (country === 'UK') return 'en-GB';
+  if (country === 'Canada') return 'en-CA';
+  return 'en-US';
+}
+
+export function getExplanationSpeechLocale(
+  lang: 'EN' | 'GU' | 'HI' | 'ES' | 'AR',
+  country: 'USA' | 'UK' | 'Canada'
+): string {
+  switch (lang) {
+    case 'GU':
+      return 'gu-IN';
+    case 'HI':
+      return 'hi-IN';
+    case 'ES':
+      return 'es-ES';
+    case 'AR':
+      return 'ar-SA';
+    default:
+      return getCountrySpeechLocale(country);
+  }
+}
+
+function findMatchingVoice(locale: string): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const lower = locale.toLowerCase();
+  const exact = voices.find((v) => v.lang.toLowerCase() === lower);
+  if (exact) return exact;
+  const prefix = lower.split('-')[0];
+  return voices.find((v) => v.lang.toLowerCase().startsWith(prefix)) || null;
+}
+
+export function speakText(
+  text: string,
+  lang: string = 'en-US',
+  rate: number = 0.96
+): boolean {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = lang;
-    utter.rate = 0.96;
+    utter.rate = rate;
+    const voice = findMatchingVoice(lang);
+    if (voice) utter.voice = voice;
     window.speechSynthesis.speak(utter);
     return true;
   } catch {
     return false;
   }
+}
+
+export function speakTextAsync(
+  text: string,
+  lang: string,
+  rate: number,
+  isCancelled: () => boolean
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (
+      isCancelled() ||
+      !text.trim() ||
+      typeof window === 'undefined' ||
+      !('speechSynthesis' in window)
+    ) {
+      resolve(false);
+      return;
+    }
+
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(fallbackTimer);
+      resolve(ok);
+    };
+
+    // Safety fallback so sequence never hangs on silent/restricted browsers
+    const estimatedMs = Math.max(2500, Math.min(28000, (text.length / Math.max(0.5, rate)) * 105 + 2200));
+    const fallbackTimer = window.setTimeout(() => finish(true), estimatedMs);
+
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      utter.rate = rate;
+      const voice = findMatchingVoice(lang);
+      if (voice) utter.voice = voice;
+
+      utter.onend = () => finish(!isCancelled());
+      utter.onerror = () => finish(false);
+
+      if (isCancelled()) {
+        finish(false);
+        return;
+      }
+      window.speechSynthesis.speak(utter);
+    } catch {
+      finish(false);
+    }
+  });
 }
 
 export function stopSpeaking(): void {

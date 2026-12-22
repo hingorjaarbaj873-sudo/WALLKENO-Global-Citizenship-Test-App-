@@ -142,6 +142,9 @@ export interface CountryProgress {
   attempts: number;
   correctCount: number;
   mockTestsCount: number;
+  starredIds: string[];
+  knownFlashcardIds: string[];
+  learningFlashcardIds: string[];
 }
 
 export interface AppState {

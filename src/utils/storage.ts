@@ -27,6 +27,9 @@ function emptyCountryProgress(): CountryProgress {
     attempts: 0,
     correctCount: 0,
     mockTestsCount: 0,
+    starredIds: [],
+    knownFlashcardIds: [],
+    learningFlashcardIds: [],
   };
 }
 
@@ -90,9 +93,45 @@ export function loadState(): AppState {
       ...parsed,
       uiLanguage: parsed.uiLanguage || 'en',
       progressByCountry: {
-        USA: { ...base.progressByCountry.USA, ...(parsed.progressByCountry?.USA || {}) },
-        UK: { ...base.progressByCountry.UK, ...(parsed.progressByCountry?.UK || {}) },
-        Canada: { ...base.progressByCountry.Canada, ...(parsed.progressByCountry?.Canada || {}) },
+        USA: {
+          ...base.progressByCountry.USA,
+          ...(parsed.progressByCountry?.USA || {}),
+          starredIds: Array.isArray(parsed.progressByCountry?.USA?.starredIds)
+            ? parsed.progressByCountry!.USA!.starredIds
+            : [],
+          knownFlashcardIds: Array.isArray(parsed.progressByCountry?.USA?.knownFlashcardIds)
+            ? parsed.progressByCountry!.USA!.knownFlashcardIds
+            : [],
+          learningFlashcardIds: Array.isArray(parsed.progressByCountry?.USA?.learningFlashcardIds)
+            ? parsed.progressByCountry!.USA!.learningFlashcardIds
+            : [],
+        },
+        UK: {
+          ...base.progressByCountry.UK,
+          ...(parsed.progressByCountry?.UK || {}),
+          starredIds: Array.isArray(parsed.progressByCountry?.UK?.starredIds)
+            ? parsed.progressByCountry!.UK!.starredIds
+            : [],
+          knownFlashcardIds: Array.isArray(parsed.progressByCountry?.UK?.knownFlashcardIds)
+            ? parsed.progressByCountry!.UK!.knownFlashcardIds
+            : [],
+          learningFlashcardIds: Array.isArray(parsed.progressByCountry?.UK?.learningFlashcardIds)
+            ? parsed.progressByCountry!.UK!.learningFlashcardIds
+            : [],
+        },
+        Canada: {
+          ...base.progressByCountry.Canada,
+          ...(parsed.progressByCountry?.Canada || {}),
+          starredIds: Array.isArray(parsed.progressByCountry?.Canada?.starredIds)
+            ? parsed.progressByCountry!.Canada!.starredIds
+            : [],
+          knownFlashcardIds: Array.isArray(parsed.progressByCountry?.Canada?.knownFlashcardIds)
+            ? parsed.progressByCountry!.Canada!.knownFlashcardIds
+            : [],
+          learningFlashcardIds: Array.isArray(parsed.progressByCountry?.Canada?.learningFlashcardIds)
+            ? parsed.progressByCountry!.Canada!.learningFlashcardIds
+            : [],
+        },
       },
       notificationPrefs: {
         ...base.notificationPrefs,

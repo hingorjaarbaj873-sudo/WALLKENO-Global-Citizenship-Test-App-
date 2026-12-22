@@ -126,14 +126,56 @@
   animation: wallkeno-bar 1.95s linear forwards;
 }
 
+/* 3D Flashcards */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.flashcard-inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flashcard-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flashcard-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flashcard-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes wallkeno-eq {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom center;
+  animation: wallkeno-eq 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in,
   .animate-shield-pulse,
   .animate-shield-draw,
-  .animate-splash-bar {
+  .animate-splash-bar,
+  .animate-eq-bar {
     animation: none !important;
     stroke-dashoffset: 0 !important;
     transform: none !important;
+  }
+  .flashcard-inner {
+    transition: none !important;
   }
 }
 

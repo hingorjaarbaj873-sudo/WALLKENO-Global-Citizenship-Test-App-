@@ -8,6 +8,7 @@ import {
   Clock,
   Lightbulb,
   RotateCcw,
+  Star,
   Volume2,
   XCircle,
 } from 'lucide-react';
@@ -26,6 +27,8 @@ interface QuizEngineProps {
   session: QuizSessionConfig;
   activeCountry: CountryCode;
   preferredLang: ExplanationLang;
+  starredIds: string[];
+  onToggleStar: (questionId: string, country?: CountryCode) => void;
   onChangeLang: (lang: ExplanationLang) => void;
   onAnswerRecorded: (question: QuestionRow, isCorrect: boolean) => void;
   onComplete: (result: {
@@ -78,6 +81,8 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
   session,
   activeCountry,
   preferredLang,
+  starredIds,
+  onToggleStar,
   onChangeLang,
   onAnswerRecorded,
   onComplete,
@@ -253,11 +258,24 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
                 Auto-saved to your Wrong Answers Log
               </p>
               <ul className="mt-2 space-y-1.5 text-xs text-slate-200">
-                {missedQuestions.map((q) => (
-                  <li key={q.id} className="leading-snug">
-                    • {q.Question_Text}
-                  </li>
-                ))}
+                {missedQuestions.map((q) => {
+                  const isStarred = starredIds.includes(q.id);
+                  return (
+                    <li key={q.id} className="flex items-start justify-between gap-2 leading-snug">
+                      <span>• {q.Question_Text}</span>
+                      <button
+                        type="button"
+                        onClick={() => onToggleStar(q.id, q.Country)}
+                        aria-label={isStarred ? 'Remove bookmark' : 'Star question'}
+                        className={`min-h-[30px] min-w-[30px] flex items-center justify-center rounded-lg shrink-0 cursor-pointer transition-colors ${
+                          isStarred ? 'text-amber-300 bg-amber-500/15' : 'text-slate-400 hover:text-amber-300'
+                        }`}
+                      >
+                        <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-amber-300' : ''}`} />
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}
@@ -346,14 +364,30 @@ export const QuizEngine: React.FC<QuizEngineProps> = ({
             <span aria-hidden="true" className="mx-1.5">·</span>
             <span className="text-[#93C5FD]">{currentQuestion.Category}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => speakText(currentQuestion.Question_Text, speechLocale)}
-            aria-label="Read question aloud"
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/[0.05] hover:bg-[#3B82F6]/25 text-[#93C5FD] shrink-0 cursor-pointer"
-          >
-            <Volume2 className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => onToggleStar(currentQuestion.id, currentQuestion.Country)}
+              aria-label={starredIds.includes(currentQuestion.id) ? 'Remove bookmark' : 'Star question'}
+              className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                starredIds.includes(currentQuestion.id)
+                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-300'
+                  : 'bg-white/[0.05] border-white/10 text-slate-400 hover:text-amber-300'
+              }`}
+            >
+              <Star
+                className={`w-4 h-4 ${starredIds.includes(currentQuestion.id) ? 'fill-amber-300' : ''}`}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => speakText(currentQuestion.Question_Text, speechLocale)}
+              aria-label="Read question aloud"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-white/[0.05] hover:bg-[#3B82F6]/25 text-[#93C5FD] shrink-0 cursor-pointer"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <h2 className="mt-3 text-lg sm:text-xl font-bold text-white leading-snug">

@@ -166,6 +166,52 @@ export default function App() {
     setState((prev) => ({ ...prev, preferredLang: lang }));
   };
 
+  const handleToggleStar = useCallback((questionId: string, country?: CountryCode) => {
+    setState((prev) => {
+      const c = country || prev.activeCountry;
+      const cp = prev.progressByCountry[c];
+      const already = cp.starredIds.includes(questionId);
+      const starredIds = already
+        ? cp.starredIds.filter((id) => id !== questionId)
+        : [questionId, ...cp.starredIds];
+      return {
+        ...prev,
+        progressByCountry: {
+          ...prev.progressByCountry,
+          [c]: { ...cp, starredIds },
+        },
+      };
+    });
+  }, []);
+
+  const handleMarkFlashcard = useCallback(
+    (questionId: string, status: 'known' | 'learning') => {
+      setState((prev) => {
+        const c = prev.activeCountry;
+        const cp = prev.progressByCountry[c];
+        const known = cp.knownFlashcardIds.filter((id) => id !== questionId);
+        const learning = cp.learningFlashcardIds.filter((id) => id !== questionId);
+        const streak = computeStreakUpdate(prev);
+        return {
+          ...prev,
+          activeDates: streak.activeDates,
+          streakCount: streak.streakCount,
+          lastPracticeDate: streak.lastPracticeDate,
+          progressByCountry: {
+            ...prev.progressByCountry,
+            [c]: {
+              ...cp,
+              knownFlashcardIds: status === 'known' ? [...known, questionId] : known,
+              learningFlashcardIds:
+                status === 'learning' ? [...learning, questionId] : learning,
+            },
+          },
+        };
+      });
+    },
+    []
+  );
+
   const handleSelectUILanguage = (code: UILanguageCode) => {
     const meta = UI_LANGUAGE_MAP[code];
     setState((prev) => ({
@@ -354,6 +400,22 @@ export default function App() {
     });
   };
 
+  const startStarredQuiz = () => {
+    const starredSet = new Set(state.progressByCountry[state.activeCountry].starredIds);
+    const qs = countryQuestions.filter((q) => starredSet.has(q.id));
+    if (qs.length === 0) {
+      showToastMessage('Star questions first to quiz your bookmarked list.');
+      return;
+    }
+    setActiveQuiz({
+      mode: 'category',
+      title: 'Starred Questions Review',
+      subtitle: `${qs.length} bookmarked ${COUNTRY_META[state.activeCountry].shortName} questions`,
+      questions: qs,
+      passThreshold: Math.ceil(qs.length * 0.75),
+    });
+  };
+
   const handleToggleNotifications = async (enabled: boolean) => {
     if (enabled) {
       const perm = await requestNotificationPermission();
@@ -476,6 +538,8 @@ export default function App() {
             session={activeQuiz}
             activeCountry={state.activeCountry}
             preferredLang={state.preferredLang}
+            starredIds={state.progressByCountry[state.activeCountry].starredIds}
+            onToggleStar={handleToggleStar}
             onChangeLang={handleChangeLang}
             onAnswerRecorded={handleAnswerRecorded}
             onComplete={handleQuizComplete}
@@ -505,10 +569,14 @@ export default function App() {
                 activeCountry={state.activeCountry}
                 countryQuestions={countryQuestions}
                 progress={state.progressByCountry[state.activeCountry]}
+                wrongIds={countryWrongEntries.map((w) => w.questionId)}
                 preferredLang={state.preferredLang}
                 t={t}
                 onChangeLang={handleChangeLang}
+                onToggleStar={handleToggleStar}
+                onMarkFlashcard={handleMarkFlashcard}
                 onStartCategoryQuiz={startCategoryQuiz}
+                onStartStarredQuiz={startStarredQuiz}
               />
             )}
 
@@ -517,11 +585,16 @@ export default function App() {
                 activeCountry={state.activeCountry}
                 countryQuestions={countryQuestions}
                 wrongEntries={state.wrongAnswers}
+                starredIds={state.progressByCountry[state.activeCountry].starredIds}
                 mockHistory={state.mockHistory}
+                preferredLang={state.preferredLang}
                 t={t}
+                onChangeLang={handleChangeLang}
+                onToggleStar={handleToggleStar}
                 onStartMock={startMockTest}
                 onStartDaily10={startDaily10}
                 onReviewWrong={startWrongReview}
+                onStartStarredQuiz={startStarredQuiz}
                 onClearWrongLog={() => {
                   setState((prev) => ({
                     ...prev,
