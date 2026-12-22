@@ -15,6 +15,7 @@ import { UIStrings } from '../data/uiTranslations';
 import { computeReadinessScore } from '../utils/storage';
 import { ReadinessRing } from './ReadinessRing';
 import { StreakCalendar } from './StreakCalendar';
+import { ExamCountdownCard } from './ExamCountdownCard';
 
 interface HomeDashboardProps {
   activeCountry: CountryCode;
@@ -24,6 +25,7 @@ interface HomeDashboardProps {
   streakCount: number;
   activeDates: string[];
   t: UIStrings;
+  onChangeExamDate: (date: string | null) => void;
   onStartDaily10: () => void;
   onReviewWrong: () => void;
   onStartMock: () => void;
@@ -39,6 +41,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   streakCount,
   activeDates,
   t,
+  onChangeExamDate,
   onStartDaily10,
   onReviewWrong,
   onStartMock,
@@ -95,6 +98,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <ReadinessRing score={readiness} size={174} strokeWidth={13} t={t} />
         </div>
       </section>
+
+      {/* Exam Date Countdown & Smart Daily Goal Planner */}
+      <ExamCountdownCard
+        activeCountry={activeCountry}
+        examDate={progress.examDate}
+        masteredCount={progress.correctIds.length}
+        totalQuestions={countryQuestions.length}
+        readinessScore={readiness}
+        onChangeExamDate={onChangeExamDate}
+        onStartDailyGoal={onStartDaily10}
+      />
 
       {/* 3 Live Stat Counters */}
       <section className="grid grid-cols-3 gap-3 sm:gap-4">

@@ -113,6 +113,8 @@ export interface InterviewSession {
   total: number;
   date: string;
   feedbackSummary: string;
+  passed?: boolean;
+  passMark?: number;
 }
 
 export interface NotificationItem {
@@ -145,6 +147,7 @@ export interface CountryProgress {
   starredIds: string[];
   knownFlashcardIds: string[];
   learningFlashcardIds: string[];
+  examDate: string | null;
 }
 
 export interface AppState {

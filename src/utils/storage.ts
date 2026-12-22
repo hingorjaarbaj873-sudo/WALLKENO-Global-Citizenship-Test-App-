@@ -30,6 +30,7 @@ function emptyCountryProgress(): CountryProgress {
     starredIds: [],
     knownFlashcardIds: [],
     learningFlashcardIds: [],
+    examDate: null,
   };
 }
 
@@ -105,6 +106,9 @@ export function loadState(): AppState {
           learningFlashcardIds: Array.isArray(parsed.progressByCountry?.USA?.learningFlashcardIds)
             ? parsed.progressByCountry!.USA!.learningFlashcardIds
             : [],
+          examDate: typeof parsed.progressByCountry?.USA?.examDate === 'string'
+            ? parsed.progressByCountry!.USA!.examDate
+            : null,
         },
         UK: {
           ...base.progressByCountry.UK,
@@ -118,6 +122,9 @@ export function loadState(): AppState {
           learningFlashcardIds: Array.isArray(parsed.progressByCountry?.UK?.learningFlashcardIds)
             ? parsed.progressByCountry!.UK!.learningFlashcardIds
             : [],
+          examDate: typeof parsed.progressByCountry?.UK?.examDate === 'string'
+            ? parsed.progressByCountry!.UK!.examDate
+            : null,
         },
         Canada: {
           ...base.progressByCountry.Canada,
@@ -131,6 +138,9 @@ export function loadState(): AppState {
           learningFlashcardIds: Array.isArray(parsed.progressByCountry?.Canada?.learningFlashcardIds)
             ? parsed.progressByCountry!.Canada!.learningFlashcardIds
             : [],
+          examDate: typeof parsed.progressByCountry?.Canada?.examDate === 'string'
+            ? parsed.progressByCountry!.Canada!.examDate
+            : null,
         },
       },
       notificationPrefs: {

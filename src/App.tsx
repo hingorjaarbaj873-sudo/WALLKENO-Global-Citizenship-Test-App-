@@ -212,6 +212,48 @@ export default function App() {
     []
   );
 
+  const handleChangeExamDate = useCallback((date: string | null) => {
+    setState((prev) => {
+      const c = prev.activeCountry;
+      return {
+        ...prev,
+        progressByCountry: {
+          ...prev.progressByCountry,
+          [c]: { ...prev.progressByCountry[c], examDate: date },
+        },
+      };
+    });
+    if (date) {
+      showToastMessage(`Exam date set for ${COUNTRY_META[state.activeCountry].shortName}.`);
+    }
+  }, [state.activeCountry, showToastMessage]);
+
+  const handleSaveMissedQuestions = useCallback((questions: QuestionRow[]) => {
+    if (questions.length === 0) return;
+    setState((prev) => {
+      let updatedWrong = [...prev.wrongAnswers];
+      const nowIso = new Date().toISOString();
+      for (const q of questions) {
+        const existingIdx = updatedWrong.findIndex((w) => w.questionId === q.id);
+        if (existingIdx !== -1) {
+          const item = updatedWrong[existingIdx];
+          updatedWrong[existingIdx] = {
+            ...item,
+            wrongCount: item.wrongCount + 1,
+            lastMissedAt: nowIso,
+          };
+        } else {
+          updatedWrong = [
+            { questionId: q.id, country: q.Country, wrongCount: 1, lastMissedAt: nowIso },
+            ...updatedWrong,
+          ];
+        }
+      }
+      return { ...prev, wrongAnswers: updatedWrong };
+    });
+    showToastMessage(`Saved ${questions.length} missed questions to Wrong Answers Log.`);
+  }, [showToastMessage]);
+
   const handleSelectUILanguage = (code: UILanguageCode) => {
     const meta = UI_LANGUAGE_MAP[code];
     setState((prev) => ({
@@ -556,6 +598,7 @@ export default function App() {
                 streakCount={state.streakCount}
                 activeDates={state.activeDates}
                 t={t}
+                onChangeExamDate={handleChangeExamDate}
                 onStartDaily10={startDaily10}
                 onReviewWrong={startWrongReview}
                 onStartMock={startMockTest}
@@ -613,9 +656,11 @@ export default function App() {
                 activeCountry={state.activeCountry}
                 countryQuestions={countryQuestions}
                 preferredLang={state.preferredLang}
+                uiLanguage={state.uiLanguage}
                 interviewHistory={state.interviewHistory}
                 t={t}
                 onSaveSession={handleSaveInterviewSession}
+                onSaveMissedQuestions={handleSaveMissedQuestions}
               />
             )}
 
