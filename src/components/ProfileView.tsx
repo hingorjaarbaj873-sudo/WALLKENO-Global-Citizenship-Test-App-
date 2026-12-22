@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   Bell,
+  Database,
   Download,
   FileSpreadsheet,
   Globe,
@@ -22,6 +23,7 @@ import {
 import {
   COUNTRY_META,
   LANGUAGE_LIST,
+  OFFLINE_BANK_COUNTS,
   REMINDER_SLOTS,
 } from '../data/questions';
 import {
@@ -249,6 +251,48 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Built-in Offline Question Database */}
+      <section className="glass-card-strong rounded-3xl p-5 sm:p-6">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-[#1E3A8A]/45 border border-[#3B82F6]/35 flex items-center justify-center text-[#60A5FA] shrink-0">
+            <Database className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-white">Built-In Offline Database</h2>
+            <p className="text-xs text-slate-400">
+              All {OFFLINE_BANK_COUNTS.total} questions bundled locally · Dec 2026 officeholders verified
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-2xl bg-[#0B1020]/70 border border-white/10 p-3.5 text-center">
+            <p className="text-[11px] text-slate-400">🇺🇸 USA</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              {OFFLINE_BANK_COUNTS.USA}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[#0B1020]/70 border border-white/10 p-3.5 text-center">
+            <p className="text-[11px] text-slate-400">🇬🇧 UK</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              {OFFLINE_BANK_COUNTS.UK}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[#0B1020]/70 border border-white/10 p-3.5 text-center">
+            <p className="text-[11px] text-slate-400">🇨🇦 Canada</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              {OFFLINE_BANK_COUNTS.Canada}
+            </p>
+          </div>
+          <div className="rounded-2xl bg-[#1E3A8A]/25 border border-[#3B82F6]/35 p-3.5 text-center">
+            <p className="text-[11px] text-[#93C5FD]">Total Offline</p>
+            <p className="mt-1 font-mono text-xl font-semibold text-white tabular-nums">
+              {OFFLINE_BANK_COUNTS.total + customQuestionsCount}
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* Spreadsheet Import Panel (Ready for User's Sheet) */}
       <section className="glass-card rounded-3xl p-5 sm:p-6 space-y-4">

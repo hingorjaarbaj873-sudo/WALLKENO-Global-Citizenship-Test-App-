@@ -10,7 +10,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { CountryCode, CountryProgress, NavTab, QuestionRow } from '../types';
-import { COUNTRY_META } from '../data/questions';
+import { COUNTRY_META, OFFLINE_BANK_COUNTS } from '../data/questions';
 import { computeReadinessScore } from '../utils/storage';
 import { ReadinessRing } from './ReadinessRing';
 import { StreakCalendar } from './StreakCalendar';
@@ -224,8 +224,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </div>
           </div>
 
-          <p className="mt-5 text-[11px] text-slate-500">
-            Ready for your spreadsheet: import CSV/TSV or JSON questions anytime in Profile.
+          <p className="mt-5 text-[11px] text-slate-400 font-mono tabular-nums">
+            Offline Bank: USA {OFFLINE_BANK_COUNTS.USA} · UK {OFFLINE_BANK_COUNTS.UK} · Canada {OFFLINE_BANK_COUNTS.Canada} ({OFFLINE_BANK_COUNTS.total} total)
           </p>
         </section>
       </div>

@@ -75,11 +75,11 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               <span className="font-mono font-semibold text-white tabular-nums">
                 {country.mockDurationMinutes} min
               </span>
-              . Currently loaded bank:{' '}
-              <span className="font-mono text-[#93C5FD] tabular-nums">
+              . Drawing from{' '}
+              <span className="font-mono font-semibold text-[#93C5FD] tabular-nums">
                 {countryQuestions.length}
               </span>{' '}
-              {country.shortName} questions (import your full sheet in Profile to expand to 20/24+ unique questions).
+              built-in offline {country.shortName} questions — zero internet required.
             </p>
           </div>
           <button

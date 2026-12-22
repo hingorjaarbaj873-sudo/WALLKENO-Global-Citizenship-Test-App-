@@ -93,6 +93,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
   const langInfo = LANGUAGE_META[preferredLang];
 
   const [started, setStarted] = useState(false);
+  const [oralRound, setOralRound] = useState<QuestionRow[]>([]);
   const [index, setIndex] = useState(0);
   const [answerInput, setAnswerInput] = useState('');
   const [listening, setListening] = useState(false);
@@ -107,7 +108,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
   const speechLocale =
     activeCountry === 'UK' ? 'en-GB' : activeCountry === 'Canada' ? 'en-CA' : 'en-US';
 
-  const currentQuestion = countryQuestions[index];
+  const currentQuestion = oralRound[index];
   const countryHistory = interviewHistory.filter((s) => s.country === activeCountry);
 
   useEffect(() => {
@@ -141,6 +142,9 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
   };
 
   const handleStart = () => {
+    const shuffled = [...countryQuestions].sort(() => Math.random() - 0.5);
+    const round = shuffled.slice(0, Math.min(8, shuffled.length));
+    setOralRound(round);
     setStarted(true);
     setFinished(false);
     setIndex(0);
@@ -148,7 +152,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
     setEvaluation(null);
     setAnswerInput('');
     setMicNotice(null);
-    askQuestion(countryQuestions[0]);
+    askQuestion(round[0]);
   };
 
   const toggleMic = () => {
@@ -207,8 +211,8 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
 
   const handleNext = () => {
     stopSpeaking();
-    if (index + 1 >= countryQuestions.length) {
-      const total = countryQuestions.length;
+    if (index + 1 >= oralRound.length) {
+      const total = oralRound.length;
       const pct = Math.round((score / Math.max(1, total)) * 100);
       const summary =
         pct >= 80
@@ -225,7 +229,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
       });
       return;
     }
-    const nextQ = countryQuestions[index + 1];
+    const nextQ = oralRound[index + 1];
     setIndex((i) => i + 1);
     setAnswerInput('');
     setEvaluation(null);
@@ -260,7 +264,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#0B1020]/90 via-[#0B1020]/20 to-transparent" />
                 <div className="absolute bottom-3 left-4 text-xs text-slate-200">
-                  {country.officerTitle} · {countryQuestions.length} oral prompts
+                  {country.officerTitle} · 8-prompt round from {countryQuestions.length} offline questions
                 </div>
               </div>
 
@@ -317,7 +321,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
         <section className="max-w-3xl mx-auto glass-card-strong rounded-3xl p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <span className="text-xs font-medium text-[#93C5FD]">
-              Prompt {index + 1} of {countryQuestions.length} · {currentQuestion.Category}
+              Prompt {index + 1} of {oralRound.length} · {currentQuestion.Category}
             </span>
             <button
               type="button"
@@ -417,7 +421,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
                   onClick={handleNext}
                   className="w-full sm:w-auto min-h-[48px] px-7 rounded-xl bg-[#3B82F6] hover:bg-[#2563EB] text-sm font-semibold text-white flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {index + 1 >= countryQuestions.length ? 'Finish Interview' : 'Next Prompt'}
+                  {index + 1 >= oralRound.length ? 'Finish Interview' : 'Next Prompt'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
               </div>
@@ -433,7 +437,7 @@ export const InterviewView: React.FC<InterviewViewProps> = ({
           </div>
           <h2 className="text-2xl font-bold text-white">Interview Complete</h2>
           <p className="mt-2 font-mono text-3xl font-semibold text-[#60A5FA] tabular-nums">
-            {score}/{countryQuestions.length}
+            {score}/{oralRound.length}
           </p>
           <p className="mt-2 text-sm text-slate-300">
             Your oral practice session has been saved to your history.

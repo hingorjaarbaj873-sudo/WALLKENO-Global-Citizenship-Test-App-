@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, X, ArrowRight } from 'lucide-react';
 import { CountryCode } from '../types';
-import { COUNTRY_LIST } from '../data/questions';
+import { COUNTRY_LIST, OFFLINE_BANK_COUNTS } from '../data/questions';
 import { ShieldWolfLogo } from './ShieldWolfLogo';
 
 interface CountrySelectorProps {
@@ -111,18 +111,19 @@ export const CountrySelector: React.FC<CountrySelectorProps> = ({
           Choose your citizenship exam
         </h1>
         <p className="mt-3 text-sm sm:text-base text-slate-300 max-w-xl leading-relaxed">
-          You can switch countries anytime from the top header. Progress, streaks, and wrong-answer logs are saved separately for each country.
+          All <span className="font-mono font-semibold text-white tabular-nums">{OFFLINE_BANK_COUNTS.total}</span> questions are built in for 100% offline study ({OFFLINE_BANK_COUNTS.USA} USA · {OFFLINE_BANK_COUNTS.UK} UK · {OFFLINE_BANK_COUNTS.Canada} Canada). Switch countries anytime from the top header.
         </p>
 
         <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
           {COUNTRY_LIST.map((country) => {
             const active = draft === country.code;
+            const bankCount = OFFLINE_BANK_COUNTS[country.code];
             return (
               <button
                 key={country.code}
                 type="button"
                 onClick={() => setDraft(country.code)}
-                className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between min-h-[188px] cursor-pointer ${
+                className={`text-left p-5 rounded-2xl border transition-all flex flex-col justify-between min-h-[196px] cursor-pointer ${
                   active
                     ? 'glass-card-strong border-[#3B82F6] shadow-[0_0_32px_-12px_rgba(59,130,246,0.65)]'
                     : 'glass-card hover:border-[#3B82F6]/45'
@@ -149,7 +150,8 @@ export const CountrySelector: React.FC<CountrySelectorProps> = ({
                     {country.examTitle}
                   </p>
                   <p className="mt-2 text-xs text-slate-300 leading-relaxed">
-                    Mock Rule: <span className="font-mono tabular-nums text-white">{country.mockPassScore}/{country.mockTotalQuestions}</span> to pass · {country.mockDurationMinutes} min
+                    <span className="font-mono tabular-nums text-white font-semibold">{bankCount}</span> offline questions · Mock{' '}
+                    <span className="font-mono tabular-nums text-white">{country.mockPassScore}/{country.mockTotalQuestions}</span> · {country.mockDurationMinutes} min
                   </p>
                 </div>
               </button>

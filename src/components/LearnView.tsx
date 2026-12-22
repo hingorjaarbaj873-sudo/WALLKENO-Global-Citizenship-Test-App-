@@ -25,6 +25,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
   const country = COUNTRY_META[activeCountry];
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [openTipId, setOpenTipId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(12);
 
   const langInfo = LANGUAGE_META[preferredLang];
 
@@ -141,9 +142,10 @@ export const LearnView: React.FC<LearnViewProps> = ({
               <div className="mt-5 flex items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() =>
-                    setSelectedCategory((prev) => (prev === cat.name ? null : cat.name))
-                  }
+                  onClick={() => {
+                    setVisibleCount(12);
+                    setSelectedCategory((prev) => (prev === cat.name ? null : cat.name));
+                  }}
                   className="flex-1 min-h-[42px] px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-[#60A5FA]" />
@@ -194,7 +196,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
             </div>
           ) : (
             <div className="mt-4 space-y-4">
-              {activeCategoryData.questions.map((q) => {
+              {activeCategoryData.questions.slice(0, visibleCount).map((q) => {
                 const correctOpt = q[`Option_${q.Correct_Answer}` as const];
                 const explanation = getExplanation(q, preferredLang);
                 const tipOpen = openTipId === q.id;
@@ -205,6 +207,7 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <h3 className="text-sm sm:text-base font-semibold text-white leading-snug">
+                        <span className="font-mono text-xs text-[#60A5FA] mr-2">{q.id}</span>
                         {q.Question_Text}
                       </h3>
                       <button
@@ -253,6 +256,16 @@ export const LearnView: React.FC<LearnViewProps> = ({
                   </article>
                 );
               })}
+
+              {visibleCount < activeCategoryData.questions.length && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((c) => c + 15)}
+                  className="w-full min-h-[44px] rounded-xl bg-white/[0.06] hover:bg-white/10 border border-[#3B82F6]/30 text-xs font-semibold text-[#93C5FD] cursor-pointer"
+                >
+                  Load More Cards ({activeCategoryData.questions.length - visibleCount} remaining)
+                </button>
+              )}
             </div>
           )}
         </section>
