@@ -1,0 +1,6 @@
+{
+  "name": "WALLKENO: Global Citizenship Test App",
+  "description": "Multi-country citizenship test preparation platform for USA, England (UK), and Canada with interactive quizzes, voice mock interviews, multilingual explanations, and daily study reminders.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

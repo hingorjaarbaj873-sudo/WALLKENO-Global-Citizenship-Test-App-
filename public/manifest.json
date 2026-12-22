@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "WALLKENO: Global Citizenship Test App",
+  "short_name": "WALLKENO",
+  "description": "Multi-country citizenship test preparation platform for USA, England (UK), and Canada with interactive quizzes, voice mock interviews, and daily study reminders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0B1020",
+  "theme_color": "#0B1020",
+  "categories": ["education", "reference"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,0 +1,624 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { WifiOff } from 'lucide-react';
+import {
+  AppState,
+  CountryCode,
+  ExplanationLang,
+  InterviewSession,
+  NavTab,
+  QuestionRow,
+  QuizSessionConfig,
+  ReminderSlot,
+} from './types';
+import { COUNTRY_META, REMINDER_SLOTS } from './data/questions';
+import {
+  buildDaily10Questions,
+  computeStreakUpdate,
+  createInitialState,
+  getAllQuestions,
+  getQuestionsByCountry,
+  getTodayKey,
+  loadState,
+  saveState,
+} from './utils/storage';
+import {
+  getNotificationPermission,
+  PermissionStatus,
+  requestNotificationPermission,
+  sendBrowserNotification,
+} from './utils/notifications';
+import { useOnlineStatus } from './hooks/usePWAInstall';
+import { SplashScreen } from './components/SplashScreen';
+import { OnboardingCarousel } from './components/OnboardingCarousel';
+import { CountrySelector } from './components/CountrySelector';
+import { Header } from './components/Header';
+import { BottomNav } from './components/BottomNav';
+import { HomeDashboard } from './components/HomeDashboard';
+import { LearnView } from './components/LearnView';
+import { PracticeView } from './components/PracticeView';
+import { InterviewView } from './components/InterviewView';
+import { ProfileView } from './components/ProfileView';
+import { QuizEngine } from './components/QuizEngine';
+import { NotificationDrawer } from './components/NotificationDrawer';
+import { RateModal } from './components/RateModal';
+
+const REMINDER_BODY =
+  "🔥 Keep your WALLKENO streak alive! Complete today's 10 citizenship questions";
+
+export default function App() {
+  const [state, setState] = useState<AppState>(() => loadState());
+  const [showSplash, setShowSplash] = useState(true);
+  const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [activeQuiz, setActiveQuiz] = useState<QuizSessionConfig | null>(null);
+  const [showCountryModal, setShowCountryModal] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [showRateModal, setShowRateModal] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>(() =>
+    getNotificationPermission()
+  );
+
+  const isOnline = useOnlineStatus();
+
+  // Persist every state change to localStorage
+  useEffect(() => {
+    saveState(state);
+  }, [state]);
+
+  const showToastMessage = useCallback((msg: string) => {
+    setToast(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // Check local daily reminder window while app is open
+  useEffect(() => {
+    if (!state.notificationPrefs.enabled) return;
+    const checkReminder = () => {
+      const today = getTodayKey();
+      if (state.notificationPrefs.lastSentDate === today) return;
+      if (state.activeDates.includes(today)) return;
+
+      const slot = REMINDER_SLOTS[state.notificationPrefs.reminderSlot];
+      const now = new Date();
+      const reachedSlot =
+        now.getHours() > slot.hour ||
+        (now.getHours() === slot.hour && now.getMinutes() >= slot.minute);
+
+      if (reachedSlot) {
+        void sendBrowserNotification('WALLKENO Daily Reminder', REMINDER_BODY);
+        setState((prev) => ({
+          ...prev,
+          notificationPrefs: { ...prev.notificationPrefs, lastSentDate: today },
+          notifications: [
+            {
+              id: `rem-${Date.now()}`,
+              title: `${slot.label} Study Reminder`,
+              body: REMINDER_BODY,
+              createdAt: new Date().toISOString(),
+              read: false,
+              type: 'reminder',
+            },
+            ...prev.notifications,
+          ],
+        }));
+      }
+    };
+
+    checkReminder();
+    const id = window.setInterval(checkReminder, 60000);
+    return () => window.clearInterval(id);
+  }, [
+    state.notificationPrefs.enabled,
+    state.notificationPrefs.reminderSlot,
+    state.notificationPrefs.lastSentDate,
+    state.activeDates,
+  ]);
+
+  const allQuestions = useMemo(
+    () => getAllQuestions(state.customQuestions),
+    [state.customQuestions]
+  );
+
+  const countryQuestions = useMemo(
+    () => getQuestionsByCountry(state.activeCountry, state.customQuestions),
+    [state.activeCountry, state.customQuestions]
+  );
+
+  const countryWrongEntries = useMemo(
+    () => state.wrongAnswers.filter((w) => w.country === state.activeCountry),
+    [state.wrongAnswers, state.activeCountry]
+  );
+
+  const unreadCount = useMemo(
+    () => state.notifications.filter((n) => !n.read).length,
+    [state.notifications]
+  );
+
+  const handleSelectCountry = (code: CountryCode) => {
+    setState((prev) => ({
+      ...prev,
+      activeCountry: code,
+      countrySelectedOnce: true,
+    }));
+    setShowCountryModal(false);
+    setActiveQuiz(null);
+    showToastMessage(`Switched to ${COUNTRY_META[code].flag} ${COUNTRY_META[code].name}`);
+  };
+
+  const handleChangeLang = (lang: ExplanationLang) => {
+    setState((prev) => ({ ...prev, preferredLang: lang }));
+  };
+
+  const handleAnswerRecorded = useCallback((question: QuestionRow, isCorrect: boolean) => {
+    setState((prev) => {
+      const c = question.Country;
+      const cp = prev.progressByCountry[c];
+      const answeredIds = cp.answeredIds.includes(question.id)
+        ? cp.answeredIds
+        : [...cp.answeredIds, question.id];
+      const correctIds =
+        isCorrect && !cp.correctIds.includes(question.id)
+          ? [...cp.correctIds, question.id]
+          : cp.correctIds;
+
+      const updatedProgress = {
+        ...prev.progressByCountry,
+        [c]: {
+          ...cp,
+          answeredIds,
+          correctIds,
+          attempts: cp.attempts + 1,
+          correctCount: cp.correctCount + (isCorrect ? 1 : 0),
+        },
+      };
+
+      let updatedWrong = prev.wrongAnswers;
+      if (!isCorrect) {
+        const existing = prev.wrongAnswers.find((w) => w.questionId === question.id);
+        if (existing) {
+          updatedWrong = prev.wrongAnswers.map((w) =>
+            w.questionId === question.id
+              ? { ...w, wrongCount: w.wrongCount + 1, lastMissedAt: new Date().toISOString() }
+              : w
+          );
+        } else {
+          updatedWrong = [
+            {
+              questionId: question.id,
+              country: c,
+              wrongCount: 1,
+              lastMissedAt: new Date().toISOString(),
+            },
+            ...prev.wrongAnswers,
+          ];
+        }
+      } else {
+        // Remove resolved question from Wrong Answers Log when answered correctly
+        updatedWrong = prev.wrongAnswers.filter((w) => w.questionId !== question.id);
+      }
+
+      const streak = computeStreakUpdate(prev);
+
+      return {
+        ...prev,
+        progressByCountry: updatedProgress,
+        wrongAnswers: updatedWrong,
+        activeDates: streak.activeDates,
+        streakCount: streak.streakCount,
+        lastPracticeDate: streak.lastPracticeDate,
+      };
+    });
+  }, []);
+
+  const handleQuizComplete = useCallback(
+    (result: {
+      score: number;
+      total: number;
+      passed: boolean;
+      durationSeconds: number;
+      mode: QuizSessionConfig['mode'];
+      label: string;
+    }) => {
+      setState((prev) => {
+        const c = prev.activeCountry;
+        const cp = prev.progressByCountry[c];
+        const incMock = result.mode === 'mock' ? 1 : 0;
+        const entry = {
+          id: `quiz-${Date.now()}`,
+          country: c,
+          mode: result.mode,
+          label: result.label,
+          score: result.score,
+          total: result.total,
+          passed: result.passed,
+          date: new Date().toISOString(),
+          durationSeconds: result.durationSeconds,
+        };
+        return {
+          ...prev,
+          progressByCountry: {
+            ...prev.progressByCountry,
+            [c]: { ...cp, mockTestsCount: cp.mockTestsCount + incMock },
+          },
+          mockHistory: [entry, ...prev.mockHistory].slice(0, 30),
+        };
+      });
+      // Open the 5-star Rate WALLKENO feedback modal cleanly after finishing a quiz
+      window.setTimeout(() => {
+        setShowRateModal(true);
+      }, 450);
+    },
+    []
+  );
+
+  const startDaily10 = () => {
+    const qs = buildDaily10Questions(state.activeCountry, allQuestions, state);
+    setActiveQuiz({
+      mode: 'daily10',
+      title: 'Daily 10 Targeted Challenge',
+      subtitle: `${COUNTRY_META[state.activeCountry].name} priority set`,
+      questions: qs,
+      passThreshold: Math.ceil(qs.length * 0.75),
+    });
+  };
+
+  const startMockTest = () => {
+    const meta = COUNTRY_META[state.activeCountry];
+    // Shuffle the loaded country bank
+    const pool = [...countryQuestions].sort(() => Math.random() - 0.5);
+    const useOfficialTarget = pool.length >= meta.mockTotalQuestions;
+    const questions = useOfficialTarget ? pool.slice(0, meta.mockTotalQuestions) : pool;
+    const passThreshold = useOfficialTarget
+      ? meta.mockPassScore
+      : Math.max(1, Math.ceil(questions.length * (meta.mockPassScore / meta.mockTotalQuestions)));
+
+    setActiveQuiz({
+      mode: 'mock',
+      title: `${meta.shortName} Official Mock Test`,
+      subtitle: meta.questionBankLabel,
+      questions,
+      passThreshold,
+      timeLimitSeconds: meta.mockDurationMinutes * 60,
+    });
+  };
+
+  const startWrongReview = () => {
+    const wrongIds = new Set(countryWrongEntries.map((w) => w.questionId));
+    const qs = allQuestions.filter((q) => wrongIds.has(q.id));
+    if (qs.length === 0) {
+      showToastMessage('No missed questions logged for this country yet.');
+      return;
+    }
+    setActiveQuiz({
+      mode: 'wrong',
+      title: 'Wrong Answers Review',
+      subtitle: `${qs.length} missed questions`,
+      questions: qs,
+      passThreshold: qs.length,
+    });
+  };
+
+  const startCategoryQuiz = (category: string, questions: QuestionRow[]) => {
+    if (questions.length === 0) return;
+    setActiveQuiz({
+      mode: 'category',
+      title: category,
+      subtitle: `${COUNTRY_META[state.activeCountry].name} module`,
+      questions,
+      passThreshold: Math.ceil(questions.length * 0.75),
+    });
+  };
+
+  const handleToggleNotifications = async (enabled: boolean) => {
+    if (enabled) {
+      const perm = await requestNotificationPermission();
+      setPermissionStatus(perm);
+      setState((prev) => ({
+        ...prev,
+        notificationPrefs: { ...prev.notificationPrefs, enabled: true },
+      }));
+      if (perm === 'granted') {
+        showToastMessage('Daily study reminders enabled.');
+      } else {
+        showToastMessage('In-app reminders enabled. Browser alerts require permission.');
+      }
+    } else {
+      setState((prev) => ({
+        ...prev,
+        notificationPrefs: { ...prev.notificationPrefs, enabled: false },
+      }));
+      showToastMessage('Daily study reminders paused.');
+    }
+  };
+
+  const handleSendTestNotification = async () => {
+    let perm = getNotificationPermission();
+    if (perm === 'default') {
+      perm = await requestNotificationPermission();
+      setPermissionStatus(perm);
+    }
+
+    const pushed = await sendBrowserNotification('WALLKENO Study Reminder', REMINDER_BODY);
+
+    setState((prev) => ({
+      ...prev,
+      notifications: [
+        {
+          id: `test-${Date.now()}`,
+          title: 'Test Streak Alert',
+          body: REMINDER_BODY,
+          createdAt: new Date().toISOString(),
+          read: false,
+          type: 'streak' as const,
+        },
+        ...prev.notifications,
+      ].slice(0, 25),
+    }));
+
+    if (pushed) {
+      showToastMessage('Notification sent to your device and Notification Center.');
+    } else {
+      showToastMessage('Added to Notification Center. Allow browser alerts for OS push.');
+    }
+  };
+
+  const handleSaveInterviewSession = (
+    payload: Omit<InterviewSession, 'id' | 'date'>
+  ) => {
+    setState((prev) => {
+      const streak = computeStreakUpdate(prev);
+      return {
+        ...prev,
+        activeDates: streak.activeDates,
+        streakCount: streak.streakCount,
+        lastPracticeDate: streak.lastPracticeDate,
+        interviewHistory: [
+          {
+            ...payload,
+            id: `int-${Date.now()}`,
+            date: new Date().toISOString(),
+          },
+          ...prev.interviewHistory,
+        ].slice(0, 20),
+      };
+    });
+  };
+
+  // Flow gates: Splash (2s) -> Onboarding (3 slides) -> Country Selector -> Main App
+  if (showSplash) {
+    return <SplashScreen onComplete={() => setShowSplash(false)} />;
+  }
+
+  if (!state.onboardingComplete) {
+    return (
+      <OnboardingCarousel
+        onGetStarted={() =>
+          setState((prev) => ({ ...prev, onboardingComplete: true }))
+        }
+      />
+    );
+  }
+
+  if (!state.countrySelectedOnce) {
+    return (
+      <CountrySelector
+        mode="fullscreen"
+        selectedCountry={state.activeCountry}
+        onSelect={handleSelectCountry}
+      />
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0B1020] text-[#F1F5F9] flex flex-col">
+      <Header
+        activeCountry={state.activeCountry}
+        unreadCount={unreadCount}
+        onOpenCountryPicker={() => setShowCountryModal(true)}
+        onOpenNotifications={() => setShowNotifications(true)}
+        onLogoClick={() => {
+          setActiveQuiz(null);
+          setActiveTab('home');
+        }}
+      />
+
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-5 pb-24">
+        {activeQuiz ? (
+          <QuizEngine
+            session={activeQuiz}
+            activeCountry={state.activeCountry}
+            preferredLang={state.preferredLang}
+            onChangeLang={handleChangeLang}
+            onAnswerRecorded={handleAnswerRecorded}
+            onComplete={handleQuizComplete}
+            onExit={() => setActiveQuiz(null)}
+          />
+        ) : (
+          <>
+            {activeTab === 'home' && (
+              <HomeDashboard
+                activeCountry={state.activeCountry}
+                progress={state.progressByCountry[state.activeCountry]}
+                countryQuestions={countryQuestions}
+                wrongCount={countryWrongEntries.length}
+                streakCount={state.streakCount}
+                activeDates={state.activeDates}
+                onStartDaily10={startDaily10}
+                onReviewWrong={startWrongReview}
+                onStartMock={startMockTest}
+                onNavigate={setActiveTab}
+                onOpenCountryPicker={() => setShowCountryModal(true)}
+              />
+            )}
+
+            {activeTab === 'learn' && (
+              <LearnView
+                activeCountry={state.activeCountry}
+                countryQuestions={countryQuestions}
+                progress={state.progressByCountry[state.activeCountry]}
+                preferredLang={state.preferredLang}
+                onChangeLang={handleChangeLang}
+                onStartCategoryQuiz={startCategoryQuiz}
+              />
+            )}
+
+            {activeTab === 'practice' && (
+              <PracticeView
+                activeCountry={state.activeCountry}
+                countryQuestions={countryQuestions}
+                wrongEntries={state.wrongAnswers}
+                mockHistory={state.mockHistory}
+                onStartMock={startMockTest}
+                onStartDaily10={startDaily10}
+                onReviewWrong={startWrongReview}
+                onClearWrongLog={() => {
+                  setState((prev) => ({
+                    ...prev,
+                    wrongAnswers: prev.wrongAnswers.filter(
+                      (w) => w.country !== prev.activeCountry
+                    ),
+                  }));
+                  showToastMessage('Wrong answers log cleared.');
+                }}
+                onStartCategoryQuiz={startCategoryQuiz}
+              />
+            )}
+
+            {activeTab === 'interview' && (
+              <InterviewView
+                activeCountry={state.activeCountry}
+                countryQuestions={countryQuestions}
+                preferredLang={state.preferredLang}
+                interviewHistory={state.interviewHistory}
+                onSaveSession={handleSaveInterviewSession}
+              />
+            )}
+
+            {activeTab === 'profile' && (
+              <ProfileView
+                activeCountry={state.activeCountry}
+                preferredLang={state.preferredLang}
+                notificationPrefs={state.notificationPrefs}
+                permissionStatus={permissionStatus}
+                customQuestionsCount={state.customQuestions.length}
+                rating={state.rating}
+                onOpenCountryPicker={() => setShowCountryModal(true)}
+                onChangeLang={handleChangeLang}
+                onToggleNotifications={handleToggleNotifications}
+                onChangeReminderSlot={(slot: ReminderSlot) => {
+                  setState((prev) => ({
+                    ...prev,
+                    notificationPrefs: { ...prev.notificationPrefs, reminderSlot: slot },
+                  }));
+                  showToastMessage(`Reminder scheduled for ${REMINDER_SLOTS[slot].label}.`);
+                }}
+                onTestNotification={handleSendTestNotification}
+                onImportQuestions={(qs) => {
+                  setState((prev) => ({
+                    ...prev,
+                    customQuestions: [...prev.customQuestions, ...qs],
+                  }));
+                  showToastMessage(`Added ${qs.length} questions from your sheet.`);
+                }}
+                onClearCustomQuestions={() =>
+                  setState((prev) => ({ ...prev, customQuestions: [] }))
+                }
+                onReplayOnboarding={() =>
+                  setState((prev) => ({ ...prev, onboardingComplete: false }))
+                }
+                onOpenRateModal={() => setShowRateModal(true)}
+                onResetAllProgress={() => {
+                  const fresh = createInitialState();
+                  fresh.onboardingComplete = true;
+                  fresh.countrySelectedOnce = true;
+                  fresh.activeCountry = state.activeCountry;
+                  setState(fresh);
+                  setActiveQuiz(null);
+                  showToastMessage('All local study progress has been reset.');
+                }}
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      <BottomNav
+        activeTab={activeTab}
+        onChange={(tab) => {
+          setActiveQuiz(null);
+          setActiveTab(tab);
+        }}
+      />
+
+      {/* Country Switcher Modal */}
+      {showCountryModal && (
+        <CountrySelector
+          mode="modal"
+          selectedCountry={state.activeCountry}
+          onSelect={handleSelectCountry}
+          onClose={() => setShowCountryModal(false)}
+        />
+      )}
+
+      {/* Notification Center Drawer */}
+      <NotificationDrawer
+        open={showNotifications}
+        notifications={state.notifications}
+        prefs={state.notificationPrefs}
+        onClose={() => setShowNotifications(false)}
+        onMarkAllRead={() =>
+          setState((prev) => ({
+            ...prev,
+            notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+          }))
+        }
+        onClearAll={() => setState((prev) => ({ ...prev, notifications: [] }))}
+        onSendTestNotification={handleSendTestNotification}
+        onOpenSettings={() => {
+          setActiveQuiz(null);
+          setActiveTab('profile');
+        }}
+      />
+
+      {/* 5-Star Rating Modal */}
+      <RateModal
+        open={showRateModal}
+        initialStars={state.rating?.stars ?? 5}
+        initialComment={state.rating?.comment ?? ''}
+        onClose={() => setShowRateModal(false)}
+        onSubmit={(stars, comment) => {
+          setState((prev) => ({
+            ...prev,
+            rating: { stars, comment, submittedAt: new Date().toISOString() },
+            hasSeenRatingModal: true,
+          }));
+          setShowRateModal(false);
+          showToastMessage(`Thank you for rating WALLKENO ${stars}/5!`);
+        }}
+      />
+
+      {/* Offline Indicator */}
+      {!isOnline && (
+        <div className="fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-600/95 px-3.5 py-2 text-xs font-semibold text-white shadow-lg">
+          <WifiOff className="w-3.5 h-3.5" />
+          Offline Mode — Saved data active
+        </div>
+      )}
+
+      {/* Toast Feedback */}
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-20 right-4 left-4 sm:left-auto sm:max-w-sm z-50 rounded-xl bg-[#111827] border border-[#3B82F6]/45 px-4 py-3 text-xs font-medium text-white shadow-xl animate-fade-in"
+        >
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

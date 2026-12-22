@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect width="128" height="128" rx="28" fill="#0B1020"/>
+  <defs>
+    <linearGradient id="shieldRim" x1="20" y1="14" x2="108" y2="114" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="wolfFill" x1="64" y1="28" x2="64" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+  <path d="M64 14L104 28V61C104 86.5 86.2 106.5 64 114C41.8 106.5 24 86.5 24 61V28L64 14Z" fill="#0F172A" stroke="url(#shieldRim)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M44 33L52 46H76L84 33L88 55L77 67L72 86L64 93L56 86L51 67L40 55L44 33Z" fill="url(#wolfFill)" fill-opacity="0.32" stroke="#60A5FA" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M49 59L57 62L52 65L49 59ZM79 59L71 62L76 65L79 59Z" fill="#93C5FD"/>
+  <path d="M64 52L69 75L64 81L59 75L64 52Z" fill="#60A5FA" fill-opacity="0.85"/>
+</svg>
